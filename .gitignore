@@ -1,0 +1,14 @@
+# Your website's passwords. Never in git!
+config.server.php
+
+# made by make-zip.bat
+*.zip
+
+# the older game and the first version, kept only on this computer
+/site/
+/prototype/
+/tests/rules.php
+
+error_log
+*.log
+node_modules/

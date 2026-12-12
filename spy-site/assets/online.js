@@ -1,0 +1,427 @@
+'use strict';
+
+/*
+ * Everything that talks to the server: rounds, accounts and the scoreboard.
+ * Loaded last, and starts the game.
+ */
+
+let me = null; // {name, points, caught, played, place, email, stars} when logged in
+
+async function ask(action, data = {}) {
+  const stop = new AbortController();
+  const limit = setTimeout(() => stop.abort(), 12000);
+  try {
+    const res = await fetch('api.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...data }),
+      signal: stop.signal,
+    });
+    const answer = await res.json();
+    if ('me' in answer) me = answer.me;
+    return answer;
+  } catch {
+    return { error: 'net' };
+  } finally {
+    clearTimeout(limit);
+  }
+}
+const problem = (code) => T.errors[code] || T.errors.server;
+
+// ------------------------------------------------------------------ a round
+
+async function startRound() {
+  const game = g, button = panel.querySelector('.go');
+  if (game.asking) return;
+  game.asking = true;
+  button.textContent = T.loading;
+  const answer = await ask('start', { level, stage: stageNo });
+  if (g !== game) return; // left while waiting
+  game.asking = false;
+  if (answer.error) {
+    button.textContent = T.start;
+    news(problem(answer.error), true);
+    return;
+  }
+  Object.assign(game, { round: answer.round, arrests: answer.arrests, spy: -1, steps: answer.steps, have: answer.steps.length });
+  // The server has its own layout for this round
+  const { all } = layOut(game.S);
+  place(game, all, Object.fromEntries(Object.entries(answer.places).map(([id, [r, c]]) => [id, { r, c }])));
+  const first = game.steps.shift();
+  game.people.forEach((p, i) => { [p.r, p.c] = first.p[i]; });
+  build();
+  paint();
+  drawHead();
+  controls();
+  timer = setTimeout(loop, LEVELS[level].beat);
+}
+
+/** Gets the next few steps a little before they are needed. */
+async function fetchSteps() {
+  const game = g;
+  if (game.fetching || game.complete) return;
+  game.fetching = true;
+  const answer = await ask('more', { round: game.round, have: game.have });
+  game.fetching = false;
+  if (g !== game || game.over) return;
+  if (answer.error === 'net' || answer.error === 'server') {
+    if (!game.steps.length) news(T.net, true);
+    return; // loop() asks again
+  }
+  if (answer.error) {
+    news(problem(answer.error), true);
+    clearTimeout(timer);
+    timer = setTimeout(home, 2500);
+    return;
+  }
+  for (const s of answer.steps) if (s.e === game.S.exit) game.complete = true;
+  game.steps.push(...answer.steps);
+  game.have += answer.steps.length;
+}
+
+/** The next step is the spy getting away. Only now may we know who it was. */
+async function finale() {
+  const game = g;
+  const answer = await ask('escaped', { round: game.round });
+  if (g !== game) return;
+  if (answer.error === 'net' || answer.error === 'server') {
+    news(T.net, true);
+    timer = setTimeout(loop, 1500);
+    return;
+  }
+  if (answer.error) { home(); return; }
+  step();
+  game.spy = answer.spy;
+  game.over = 'escaped';
+  show();
+}
+
+async function accuse(id) {
+  const game = g;
+  if (game.asking) return;
+  game.asking = true;
+  clearTimeout(timer);
+  news(T.checking);
+  const wasOpen = isOpen(stageNo + 1);
+  const answer = await ask('arrest', { round: game.round, person: id, step: game.beat, total: starsOf(stageNo), proof: guest[stageNo]?.proof || '' });
+  if (g !== game) return;
+  game.asking = false;
+  if (answer.error === 'net' || answer.error === 'server') {
+    news(problem(answer.error), true); // still frozen, so the player can tap again
+    return;
+  }
+  if (answer.error) { home(); return; }
+  game.aim = false;
+  game.event = null;
+  game.arrests = answer.left;
+  game.won = answer.points;
+  game.firstTry = answer.firstTry;
+  if (answer.right) {
+    game.stars = answer.stars;
+    game.quick = answer.quick;
+    game.gain = answer.gain;
+    if (answer.proof) guest[stageNo] = { stage: stageNo, stars: answer.total, proof: answer.proof }; // also for an account made later in this visit
+  }
+  game.opened = !wasOpen && isOpen(stageNo + 1);
+  if (answer.right) game.over = 'caught';
+  else {
+    game.wrong = id;
+    game.people[id].cleared = true;
+    if (!answer.left) game.over = 'free';
+  }
+  if (game.over) game.spy = answer.spy;
+  show();
+}
+
+const amount = (n) => `${n} ${T.points(n)}`;
+
+/** On the result screen: what you won, or a reason to make an account. */
+function addResult() {
+  const p = add('p', '', panel);
+  const won = g.over === 'caught' ? `+${amount(g.won)}${g.firstTry ? ' ' + T.firstTry : ''}` : '';
+  add('b', '', p).textContent = won;
+  if (me) {
+    p.append(`${won ? '. ' : ''}${T.total}: ${amount(me.points)}. ${me.place ? T.place(me.place) : T.noPlace}`);
+    addShare(btn(T.board, 'line', openBoard));
+  } else {
+    p.append(`${won ? '. ' : ''}${T.guest}`);
+    addShare(btn(T.login, 'line', () => openForm('login')));
+  }
+}
+
+/** The share button after every round, next to another button. */
+function addShare(other) {
+  const row = add('div', '', panel);
+  row.className = 'two social';
+  row.append(Share.button(), other);
+}
+
+// ------------------------------------------------------- sheets over the game
+
+function openSheet(title) {
+  closeSheet();
+  const sheet = add('section', '');
+  sheet.className = 'sheet';
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-label', title);
+  const bar = add('div', '', sheet);
+  bar.className = 'bar';
+  add('h1', '', bar).textContent = title;
+  const x = btn('✕', '', closeSheet);
+  x.setAttribute('aria-label', T.close);
+  bar.append(x);
+  const page = add('div', '', sheet);
+  page.className = 'page';
+  $('game').append(sheet);
+  page.tabIndex = -1;
+  page.focus({ preventScroll: true });
+  return page;
+}
+function closeSheet() {
+  document.querySelector('.sheet')?.remove();
+  refreshLinks();
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+const CUP = '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#ffd23f" stroke="#33203a" stroke-width="3" stroke-linejoin="round"><path d="M11 9H4q0 12 10 13M29 9h7q0 12-10 13" fill="none"/><path d="M10 5h20v9q0 12-10 12T10 14z"/><path d="M17 26h6v5h-6zM11 31h18v5H11z"/></g></svg>';
+const PERSON = '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#8edbe6" stroke="#33203a" stroke-width="3" stroke-linejoin="round"><path d="M5 37q0-14 15-14t15 14z"/><circle cx="20" cy="13" r="9"/></g></svg>';
+
+/** After logging in or out: other cities may be open now. */
+function leaveSheet() {
+  closeSheet();
+  if (g.over || g.mode === 'map') home();
+}
+
+/** The two buttons in the sky of the map. */
+function addLinks() {
+  const row = add('div', '', stage);
+  row.id = 'links';
+  row.append(btn('', '', openBoard), btn('', '', () => (me ? openAccount() : openForm('login'))));
+  refreshLinks();
+}
+function refreshLinks() {
+  Intro.refresh();
+  const row = $('links');
+  if (!row) return;
+  row.firstChild.innerHTML = CUP + '<span></span>';
+  row.lastChild.innerHTML = (me ? cartoon(me.name, true) : PERSON) + '<span></span>';
+  row.firstChild.lastChild.textContent = T.board;
+  row.lastChild.lastChild.textContent = me ? me.name : T.login;
+}
+
+/** Every player has a cartoon of their own. It comes from the name, so it is always the same one. */
+function cartoon(name, headOnly) {
+  let n = 7;
+  for (const letter of name) n = Math.imul(n ^ letter.codePointAt(0), 16777619) >>> 0;
+  const pick = (from) => { n = Math.imul(n ^ (n >>> 13), 1540483477) >>> 0; return n % from; };
+  const coat = pick(8);
+  const svg = draw({ coat: COATS[coat], head: pick(5), skin: SKINS[pick(4)], hair: HAIRS[pick(5)], hat: COATS[(coat + 2 + pick(5)) % 8], extra: pick(3) });
+  return headOnly ? svg.replace('viewBox="0 0 60 80"', 'viewBox="10 -1 40 44"') : svg;
+}
+const CROWN = '<svg class="crown" viewBox="0 0 40 28" aria-hidden="true"><path d="M4 24L2 7l10 8 8-13 8 13 10-8-2 17z" fill="#ffd23f" stroke="#33203a" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="18" r="3" fill="#d62f2f"/></svg>';
+
+/** The three best, standing on their steps. Empty steps invite new players. */
+function podium(page, best) {
+  const list = add('ol', '', page);
+  list.className = 'podium';
+  for (let i = 0; i < 3; i++) {
+    const row = best[i], li = add('li', '', list);
+    li.className = `step${i + 1}${row ? '' : ' free'}${row?.me ? ' me' : ''}`;
+    const hero = add('div', (i === 0 && row ? CROWN : '') + cartoon(row ? row.name : 'x'), li);
+    hero.className = 'hero';
+    const name = add('b', '', li);
+    name.textContent = row ? row.name : T.freeSpot; // names are always text, never code
+    const block = add('div', `<i>${i + 1}</i>`, li);
+    block.className = 'block';
+    if (!row) continue;
+    const score = add('strong', '', block);
+    score.textContent = row.points;
+    add('small', '', score).textContent = T.points(row.points);
+    add('small', '', block).textContent = T.caughtTotal(row.caught);
+  }
+}
+
+async function openBoard() {
+  const page = openSheet(T.board);
+  page.parentNode.classList.add('board');
+  const foot = add('div', '', page.parentNode);
+  foot.className = 'foot';
+  const buttons = () => {
+    foot.replaceChildren();
+    if (!me) foot.append(btn(T.login, '', () => openForm('login')));
+    foot.append(btn(T.play, 'go', () => { closeSheet(); Intro.hide(); if (g.over) home(); }));
+  };
+  buttons();
+  add('p', '', page).textContent = T.loading;
+  const answer = await ask('board');
+  if (!page.isConnected) return;
+  page.replaceChildren();
+  buttons();
+  if (answer.error) {
+    const p = add('p', '', page);
+    p.className = 'wrong';
+    p.textContent = problem(answer.error);
+    return;
+  }
+  const says = add('div', MASCOT, page);
+  says.className = 'says';
+  add('p', '', says).textContent = !answer.board.length ? T.emptyBoard : !me ? T.guest : me.place ? `${T.place(me.place)} ${T.total}: ${amount(me.points)}.` : T.noPlace;
+  podium(page, answer.board);
+  const list = add('ol', '', page);
+  list.className = 'rest';
+  list.start = 4;
+  answer.board.slice(3).forEach((row, i) => {
+    const li = add('li', '', list);
+    if (row.me) li.className = 'me';
+    add('i', '', li).textContent = i + 4;
+    add('em', cartoon(row.name, true), li);
+    const name = add('span', '', li);
+    name.textContent = row.name; // names are always text, never code
+    add('small', '', name).textContent = `${T.caughtTotal(row.caught)}, ${T.playedTotal(row.played).toLowerCase()}`;
+    const n = add('strong', '', li);
+    n.textContent = row.points;
+    add('small', '', n).textContent = T.points(row.points);
+  });
+  note(page, T.boardNote);
+}
+
+function field(form, id, label, props) {
+  const l = add('label', '', form);
+  l.textContent = label;
+  const input = add('input', '', l);
+  Object.assign(input, { id, name: id, required: true, ...props });
+  return input;
+}
+function emailField(form, label) {
+  return field(form, 'email', label, { type: 'email', maxLength: 254, autocomplete: 'email', autocapitalize: 'off', spellcheck: false, required: false });
+}
+/** The last part of every form: a place for problems and the button that sends it. */
+function sending(page, form, label, action, data, done, look = 'go') {
+  form.noValidate = true; // our own messages, in the right language
+  const wrong = add('p', '', form);
+  wrong.className = 'wrong';
+  wrong.setAttribute('role', 'alert');
+  const send = btn(label, look, () => {});
+  form.append(send);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (send.disabled) return;
+    wrong.textContent = '';
+    send.disabled = true;
+    const answer = await ask(action, data());
+    send.disabled = false;
+    if (!page.isConnected) return;
+    if (answer.error) {
+      wrong.textContent = problem(answer.error);
+      wrong.scrollIntoView({ block: 'nearest' });
+    } else done();
+  });
+}
+function passwordField(form, isNew, label = T.password) {
+  const input = field(form, 'password', label, { type: 'password', autocomplete: isNew ? 'new-password' : 'current-password' });
+  const eye = btn(T.showPassword, 'plain small', () => {
+    const hidden = input.type === 'password';
+    input.type = hidden ? 'text' : 'password';
+    eye.textContent = hidden ? T.hidePassword : T.showPassword;
+  });
+  eye.type = 'button';
+  form.append(eye);
+  return input;
+}
+
+/** mode is 'login' or 'register'. */
+function openForm(mode) {
+  const isNew = mode === 'register';
+  const page = openSheet(isNew ? T.register : T.login);
+  const form = add('form', '', page);
+  const name = field(form, 'username', T.name, { maxLength: 16, autocomplete: 'username', autocapitalize: 'words', spellcheck: false });
+  if (isNew) note(form, T.nameNote);
+  const password = passwordField(form, isNew);
+  if (isNew) note(form, T.passwordNote);
+  const email = isNew ? emailField(form, T.emailOptional) : null;
+  if (isNew) note(form, T.emailNote);
+  sending(page, form, isNew ? T.register : T.login, mode, () => ({ name: name.value, password: password.value, email: email?.value, wins: Object.values(guest) }), () => {
+    if (guest[1]) keep.set('stage', stageNo); // go on from the same city
+    guest = {}; // the stars belong to the account now
+    leaveSheet();
+  });
+  if (!isNew) page.append(btn(T.forgot, 'plain', openForgot));
+  page.append(btn(isNew ? T.haveAccount : T.noAccount, 'plain', () => openForm(isNew ? 'login' : 'register')));
+}
+
+function openForgot() {
+  const page = openSheet(T.newPassword);
+  add('p', '', page).textContent = T.forgotNote;
+  const form = add('form', '', page);
+  const email = emailField(form, T.email);
+  sending(page, form, T.sendLink, 'forgot', () => ({ email: email.value, lang: document.documentElement.lang }), () => {
+    page.replaceChildren();
+    add('p', '', page).textContent = T.linkSent;
+    page.append(btn(T.login, 'go', () => openForm('login')));
+  });
+}
+
+/** Opened by the link in the email. */
+function openReset(token) {
+  const page = openSheet(T.newPassword);
+  const form = add('form', '', page);
+  const password = passwordField(form, true, T.newPassword);
+  note(form, T.passwordNote);
+  sending(page, form, T.save, 'reset', () => ({ token, password: password.value }), () => (me ? openAccount() : closeSheet()));
+  page.append(btn(T.forgot, 'plain', openForgot));
+}
+function resetLink() {
+  const token = location.hash.match(/^#reset=([0-9a-f]{64})$/)?.[1];
+  if (token) history.replaceState(null, '', location.pathname + location.search); // do not leave it in the address bar
+  return token;
+}
+
+function openEmail() {
+  const page = openSheet(T.email);
+  if (me.email) add('p', '', page).textContent = `${me.email}. ${T.emailEmpty}`;
+  const form = add('form', '', page);
+  const email = emailField(form, T.email);
+  note(form, T.emailNote);
+  const password = passwordField(form, false);
+  sending(page, form, T.save, 'email', () => ({ email: email.value, password: password.value }), openAccount);
+}
+function note(parent, text) {
+  const p = add('p', '', parent);
+  p.className = 'note';
+  p.textContent = text;
+}
+
+async function openAccount() {
+  const page = openSheet(T.account);
+  add('h2', '', page).textContent = me.name;
+  const n = add('p', '', page);
+  add('span', '', n).textContent = me.points;
+  n.firstChild.className = 'big';
+  n.append(' ' + T.points(me.points));
+  add('p', '', page).textContent = `${T.caughtTotal(me.caught)}. ${T.playedTotal(me.played)}. ${me.place ? T.place(me.place) : T.noPlace}`;
+  add('p', '', page).textContent = T.stars(STAGES.reduce((sum, _, i) => sum + starsOf(i + 1), 0)) + '.';
+  if (me.email) add('p', '', page).textContent = `${T.email}: ${me.email}`;
+  page.append(btn(T.board, 'go', openBoard), btn(me.email ? T.changeEmail : T.addEmail, '', openEmail), btn(T.logout, '', async () => {
+    const answer = await ask('logout');
+    if (!answer.error) leaveSheet();
+  }), btn(T.remove, 'plain', openRemove));
+}
+
+function openRemove() {
+  const page = openSheet(T.remove);
+  add('p', '', page).textContent = T.removeNote;
+  const form = add('form', '', page);
+  const password = passwordField(form, false);
+  sending(page, form, T.remove, 'delete', () => ({ password: password.value }), leaveSheet, 'stop');
+}
+
+// -------------------------------------------------------------------- start
+home();
+const token = resetLink();
+Intro.show();
+if (token) openReset(token);
+ask('board').then(() => { // now we know who is playing
+  if (g.mode === 'map') home();
+  Intro.refresh();
+});
+addEventListener('hashchange', () => { const again = resetLink(); if (again) { home(); openReset(again); } });

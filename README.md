@@ -1,0 +1,151 @@
+# Шпион низ светот (Spy around the world)
+
+A game for phones. Watch the crowd in nine cities from Rome to Athens, work out who the spy is, and arrest them before they escape.
+Players can log in and compete on a scoreboard. Macedonian first, with an English switch.
+
+## Try it on your computer
+
+1. Start WampServer and wait for the green icon.
+2. Double-click `start-local.bat`. The game opens in your browser.
+3. To play on a phone, connect it to the same Wi-Fi and open the address shown in the black window.
+
+The database and its tables are created automatically.
+
+## Put it on cPanel
+
+1. Double-click `make-zip.bat`. It makes `spy-game.zip`.
+2. **MySQL Databases**: create a database and a user, and add the user to the database with *All Privileges*.
+3. **MultiPHP Manager** (or Select PHP Version): PHP 8.0 or newer, with `pdo_mysql` and `mbstring` switched on.
+4. **File Manager**: open the folder for the game, *Upload* `spy-game.zip`, then right-click it and choose *Extract*.
+   Use a subfolder such as `public_html/spy` if there is already a website in `public_html`, because the game has its own `index.html`.
+5. In *Settings* tick *Show Hidden Files*. In the `app` folder edit `config.server.sample.php`, write your values and rename it to
+   `config.server.php`. Both database names start with your cPanel name and `_`.
+6. Open `https://your-address/check.php`. It tells what is still missing. When nothing is red, delete `check.php` and `spy-game.zip`.
+7. For "forgotten password" letters: **Email Accounts**, create an address and write it in `mail_from`. Then open
+   **Email Deliverability** and repair anything marked as a problem, otherwise the letters may land in spam. Test it with your own account.
+
+### New versions by themselves
+
+After this first installation GitHub can do the rest. Every push to `main` checks the game and, when all checks pass, uploads it.
+
+1. cPanel > **FTP Accounts**: make an account only for this. Set its *Directory* to the folder of the game, for example `public_html/spy`.
+2. GitHub > the repository > **Settings > Secrets and variables > Actions > New repository secret**. Add these five:
+
+| Secret | Value |
+|---|---|
+| `FTP_HOST` | The server from *Configure FTP Client* in cPanel. It must fit the server's certificate, so use the server's own name if your domain does not work |
+| `FTP_USER` | The whole name of the account, for example `deploy@example.com` |
+| `FTP_PASSWORD` | Its password |
+| `FTP_FOLDER` | `/` when the account opens directly in the folder of the game. Otherwise the way to it, for example `public_html/spy` |
+| `SITE_URL` | The address of the game, for example `https://example.com/spy/` |
+
+3. **Actions > Check and deploy > Run workflow**. Green means the new version is on the website and reaches its database.
+
+Until the secrets are there, GitHub only checks the game and uploads nothing. `config.server.php` is never in git and never touched.
+Nothing is deleted on the hosting. The workflow is `.github/workflows/deploy.yml`.
+
+To upload by hand instead, make the ZIP again, upload it and extract it over the old files. If you changed anything in `assets`,
+first raise the number in every `?v=` in `index.html`, so phones load the new files. GitHub does that by itself.
+
+If the game says the server has a problem, the reason is in cPanel under **Errors**, or in an `error_log`
+file next to `api.php`.
+
+## Points
+
+| | Relaxed | Normal | Expert |
+|---|---|---|---|
+| 1 Rome | 1 | 2 | 3 |
+| 2 Venice | 2 | 3 | 4 |
+| 3 Paris | 3 | 4 | 5 |
+| 4 London | 4 | 5 | 6 |
+| 5 Amsterdam | 5 | 6 | 7 |
+| 6 Berlin | 6 | 7 | 8 |
+| 7 Prague | 7 | 8 | 9 |
+| 8 Vienna | 8 | 9 | 10 |
+| 9 Athens | 9 | 10 | 11 |
+
+- Catching the spy with the **first** arrest doubles the points. The second arrest gives the points in the table.
+- With equal points, the player with fewer rounds is higher.
+- Playing as the spy is just for fun and gives no points.
+- The server makes the rounds and counts the points, so changing things on the phone does not help anyone cheat.
+
+## Missions, cities and stars
+
+- Every city starts with a mission: what Don Mustachio (Дон Мустаќо) is planning, and what the player has to do.
+  The end of the round tells whether the city was saved. The texts are `missions` in `spy-site/assets/words.js`.
+- The next city opens when enough **stars** are collected in the one before it: 9 in Rome, 12 in Venice, 15 in Paris and 18 in
+  every city after that. A catch gives one star, one more for the first arrest, and one more after 2 secret jobs at most.
+  All of them count double on Normal and three times on Expert, so one catch gives 1 to 9 stars.
+- To change how many stars are needed, edit `needs` in both `app/Crowd.php` and `assets/game.js`. The server checks it for logged-in players.
+- The scoreboard counts points, not stars.
+- The detective sees a question mark for every secret job that has not happened yet.
+- Guests always start at Rome without stars. What they win counts only until they close the page, unless they log in or
+  make an account before that.
+- **Surprises**: once in every round fog comes to Venice, it rains in London (umbrellas hide the faces), and a waltz mixes everybody
+  up in Vienna. The spy does no job while it lasts. How many steps it lasts is `surprise` in `LEVELS`, and which city has which
+  is `surprise` in `STAGES`, both in `app/Crowd.php` and the `assets`. The texts are `surprises` in `assets/words.js`.
+- How hard the levels are is in `LEVELS`, in `app/Crowd.php` and `assets/game.js`. Change the number of people and the
+  speed (`beat`) in both files.
+
+## Sharing
+
+After every round there is a yellow **Сподели** button, and the address of the game is written on the same screen.
+
+- **Instagram**: the phone makes a picture of the result with the address on it and opens its own share menu, where the
+  player picks Instagram. Phones allow this only on `https://`. Elsewhere the picture is saved instead.
+- **Facebook**: shares a link to `share.php`, which shows the city and the stars on a card and sends visitors to the game.
+  Facebook must be able to open the link, so the card appears only on the real website, never from your own computer.
+  Write the exact address in `site_url` (see above). To check a card, paste a shared link into Facebook's Sharing Debugger.
+- The card pictures are in `spy-site/assets/share/`. After adding a city run `tests/share-pictures.js`
+  and add the name of the city in `share.php`.
+
+To change the points, edit `LEVELS` and `STAGES` in `spy-site/app/Crowd.php`, `points` in `LEVELS` in
+`spy-site/assets/game.js`, and the sentence `boardNote` in `spy-site/assets/words.js`.
+
+## Looking after players
+
+Open **phpMyAdmin** in cPanel and choose the table `spy_users`.
+
+- **Remove a player** (for example with an offensive name): delete the row. Their logins and rounds go with it.
+- **Change a name**: edit `name`, and write the same name in small letters in `name_key`.
+- **Start the scoreboard from zero**: run `UPDATE spy_users SET points = 0, caught = 0, played = 0, caught_at = 0;`
+  To close the cities again as well, also run `DELETE FROM spy_stars;`
+- **Forgotten password**: players who gave an email can ask for a link in the game. It works once, for 1 hour.
+  Without an email there is no way back in, unless you write their email in `email` and they then ask for a link.
+
+Players can change or remove their email and delete their whole account in the game. Passwords are stored
+scrambled and nobody can read them. Emails are readable in this table, so keep your cPanel login safe and do not
+use the addresses for anything else.
+
+## Adding Istanbul and the other cities
+
+The map already has 30 cities with names. Number 10, Istanbul, can be played by itself when you add it to:
+
+1. `STAGES` in `spy-site/app/Crowd.php`: size, places, way out, number of jobs, extra people, extra points
+2. `STAGES` in `spy-site/assets/stages.js`: the same size, places and numbers, plus the pictures and colours
+3. `jobs` in `spy-site/assets/words.js`: two funny jobs and one true story for each place, and one for the way out, in both languages, and how the spy escapes in `WITH` at the top of the file
+4. `missions` in `spy-site/assets/words.js` (both languages), and a `scene` picture in `spy-site/assets/stages.js`
+5. `MOODS` in `spy-site/assets/music.js`, and one colour line in `spy-site/assets/style.css`
+
+Then run `php tests/crowd.php`, which plays many rounds and checks that they are fair.
+
+## What is where
+
+| File | Purpose |
+|---|---|
+| `plan.md` | What comes next, step by step |
+| `spy-site/` | The game. This is the folder to upload |
+| `make-zip.bat`, `spy-game.zip` | Makes the package for cPanel, and the package itself |
+| `spy-site/check.php` | Open once after uploading, then delete it on the website |
+| `spy-site/app/config.server.sample.php` | Sample of your website settings |
+| `spy-site/app/Crowd.php` | Makes the rounds: levels, stages, points |
+| `spy-site/app/Server.php` | Accounts, rounds and the scoreboard |
+| `spy-site/app/Mail.php` | The "forgotten password" letter |
+| `spy-site/assets/words.js` | Every text: the funny jobs, the true stories, and the names of the 30 cities |
+| `spy-site/assets/share.js`, `spy-site/share.php` | Sharing results on Instagram and Facebook |
+| `spy-site/assets/intro.js` | The first page: the story as a comic, and "How to play" |
+| `tests/crowd.php` | Checks that rounds are fair |
+| `tests/accounts.js` | Checks accounts, points and cheating. Creates test players, so never run it on the live site |
+| `tests/email.js` | Checks email and forgotten passwords, also only on a test copy |
+| `.github/workflows/deploy.yml` | Checks every new version and uploads it to the hosting |
+| `prototype/`, `site/`, `tests/rules.php` | Older versions, only on the first computer and not in git. Not needed |

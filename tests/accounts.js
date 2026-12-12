@@ -1,0 +1,167 @@
+// Checks accounts, counting and cheating against a running TEST copy of the game.
+// It creates and deletes players, so never run it against the real website.
+// Run:  node tests/accounts.js http://localhost:8080/
+const URL_ = process.argv[2];
+let failed = 0, passed = 0;
+const check = (what, ok, extra) => { if (ok) passed++; else { failed++; console.log('FAILED:', what, extra === undefined ? '' : JSON.stringify(extra)); } };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const run = String(Date.now()).slice(-6); // digits fit both alphabets
+
+function browser() {
+  let cookie = '';
+  const ask = async (action, data = {}) => {
+    const res = await fetch(URL_ + 'api.php', { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ action, ...data }) });
+    const set = res.headers.get('set-cookie');
+    if (set) { ask.header = set; cookie = set.split(';')[0]; }
+    const text = await res.text();
+    ask.last = text;
+    return JSON.parse(text);
+  };
+  return ask;
+}
+
+/** Watches a round like an honest player would, and returns who was at every job so far. */
+async function watch(ask, level, jobsWanted, stage = 1) {
+  const round = await ask('start', { level, stage });
+  if (round.error) throw new Error(round.error);
+  const steps = [...round.steps];
+  let suspects = steps[0].p.map((_, i) => i), jobs = 0, n = 0;
+  for (;;) {
+    for (; n < steps.length; n++) {
+      if (!steps[n].e) continue;
+      const [r, c] = round.places[steps[n].e];
+      suspects = suspects.filter((i) => Math.max(Math.abs(steps[n].p[i][0] - r), Math.abs(steps[n].p[i][1] - c)) === 1);
+      if (++jobs === jobsWanted) return { id: round.round, step: n, suspects, steps, round };
+    }
+    const more = await ask('more', { round: round.round, have: steps.length });
+    if (more.error) throw new Error(more.error);
+    steps.push(...more.steps);
+    if (!more.steps.length) await wait(400);
+  }
+}
+
+(async () => {
+  const a = browser(), b = browser(), guest = browser();
+  const A = 'Ana ' + run, B = 'Бобан ' + run;
+
+  check('guest has no profile', (await a('me')).me === null);
+  check('short name', (await a('register', { name: 'ab', password: 'long enough' })).error === 'badName');
+  check('mixed alphabets', (await a('register', { name: 'Аna Petrova', password: 'long enough' })).error === 'badName');
+  check('code as a name', (await a('register', { name: '<b>hello</b>', password: 'long enough' })).error === 'badName');
+  check('numbers only', (await a('register', { name: '123456', password: 'long enough' })).error === 'badName');
+  check('short password', (await a('register', { name: A, password: '1234567' })).error === 'shortPassword');
+  const reg = await a('register', { name: '  ' + A + ' ', password: 'correct horse' });
+  check('register', reg.me?.name === A && reg.me.points === 0, reg);
+  check('cookie is protected', /httponly/i.test(a.header) && /samesite=lax/i.test(a.header), a.header);
+  check('still logged in', (await a('me')).me?.name === A);
+  check('same name, other capitals', (await b('register', { name: A.toUpperCase(), password: 'correct horse' })).error === 'nameTaken');
+  check('cyrillic name', (await b('register', { name: B, password: 'лозинка123' })).me?.name === B);
+  check('wrong password', (await guest('login', { name: A, password: 'wrong horse' })).error === 'wrongLogin');
+  check('unknown player', (await guest('login', { name: 'Nobody ' + run, password: 'wrong horse' })).error === 'wrongLogin');
+  check('plain form is refused', (await fetch(URL_ + 'api.php', { method: 'POST', body: '{"action":"me"}' })).status === 405);
+
+  // The answer to "start" must not help a cheater
+  const start = await a('start', { level: 'expert', stage: 1 });
+  check('start keeps the spy secret', Object.keys(start).sort().join() === 'arrests,places,round,steps' && !/spy|last|first|jobs/.test(a.last));
+  check('the next city is locked at first', (await a('start', { level: 'relaxed', stage: 2 })).error === 'locked');
+  check('a city that is not built yet', (await guest('start', { level: 'expert', stage: 31 })).error === 'server');
+  check('only a few steps are sent', start.steps.length === 6);
+  check('no skipping ahead', (await a('more', { round: start.round, have: 6 })).steps.length === 0);
+  check('no arrest before the first job', (await a('arrest', { round: start.round, person: 0, step: 1 })).error === 'roundOver');
+  check('no asking who it was', (await a('escaped', { round: start.round })).error === 'roundOver');
+  check('nobody else can play my round', (await b('more', { round: start.round, have: 6 })).error === 'roundOver');
+  check('a guest cannot either', (await guest('more', { round: start.round, have: 6 })).error === 'roundOver');
+
+  // Three honest rounds at the same time
+  const [ra, rb, rg] = await Promise.all([watch(a, 'expert', 3), watch(b, 'expert', 2), watch(guest, 'relaxed', 2)]);
+  check('starting again closed the old round', (await a('more', { round: start.round, have: 6 })).error === 'roundOver');
+  check('no arrest at a step not shown yet', (await a('arrest', { round: ra.id, person: ra.suspects[0], step: 999 })).error === 'roundOver');
+  check('no such person', (await a('arrest', { round: ra.id, person: 99, step: ra.step })).error === 'roundOver');
+
+  // Catch the spy, with the same tap sent 6 times at once
+  const beforeA = (await a('me')).me;
+  let right = null, worth = 6; // expert on stage 1 is 3, doubled for the first arrest
+  for (const person of ra.suspects.slice(0, 2)) {
+    const taps = worth === 6 && ra.suspects.length === 1 || worth === 3
+      ? await Promise.all(Array.from({ length: 6 }, () => a('arrest', { round: ra.id, person, step: ra.step })))
+      : [await a('arrest', { round: ra.id, person, step: ra.step })];
+    if (taps.some((t) => t.right)) { right = taps; break; }
+    worth = 3;
+    if (taps.some((t) => t.spy != null)) break;
+  }
+  const afterA = (await a('me')).me;
+  if (right) {
+    check('six taps count once', right.filter((t) => t.right).length === 1 && afterA.caught === beforeA.caught + 1 && afterA.points === beforeA.points + worth, { right, afterA });
+    // After 3 jobs there is no star for being quick: one for the catch, one for the first arrest, three times on Expert
+    check('stars for the catch', afterA.stars[1] === worth, afterA);
+    check('one catch does not open the next city', (await a('start', { level: 'relaxed', stage: 2 })).error === 'locked');
+  } else console.log('note: the spy was not among the first tries, six-tap check skipped');
+  check('played counts both rounds', afterA.played === 2, afterA);
+  check('no stars without a catch', JSON.stringify((await b('me')).me.stars) === '{}');
+
+  // Two wrong arrests
+  const wrong = rb.steps[0].p.map((_, i) => i).filter((i) => !rb.suspects.includes(i));
+  const w1 = await b('arrest', { round: rb.id, person: wrong[0], step: rb.step });
+  check('first wrong arrest', w1.right === false && w1.left === 1 && w1.spy === null, w1);
+  const w2 = await b('arrest', { round: rb.id, person: wrong[1], step: rb.step });
+  check('second one ends the round', w2.left === 0 && typeof w2.spy === 'number', w2);
+  check('nothing after the end', (await b('arrest', { round: rb.id, person: w2.spy, step: rb.step })).error === 'roundOver');
+  check('no point for a loss', (await b('me')).me.points === 0);
+
+  const g1 = await guest('arrest', { round: rg.id, person: rg.suspects[0], step: rg.step });
+  check('guests can play', typeof g1.right === 'boolean' && g1.me === null, g1);
+  const g2 = g1.right ? g1 : g1.left && rg.suspects[1] !== undefined ? await guest('arrest', { round: rg.id, person: rg.suspects[1], step: rg.step }) : g1;
+  if (g2.right) { // a guest's win moves into the new account, but only a real one
+    const c = browser(), C = 'Gost ' + run, win = { stage: 1, stars: g2.total, proof: g2.proof };
+    check('a quick guest gets every star', g2.quick && g2.total === (g2.firstTry ? 3 : 2), g2);
+    const forged = await c('register', { name: C, password: 'long enough', wins: [{ ...win, stars: 9 }, { ...win, stage: 2 }, { stage: 1, stars: 1, proof: 'x' }, 'junk', null, { stage: [], stars: {}, proof: 5 }] });
+    check('made-up wins are ignored', JSON.stringify(forged.me?.stars) === '{}', forged);
+    const real = await c('login', { name: C, password: 'long enough', wins: [win] });
+    check('a real win is kept, without points', real.me?.stars[1] === g2.total && real.me.points === 0, real);
+    const again = await c('login', { name: C, password: 'long enough', wins: [win, win] });
+    check('the same win is never counted twice', again.me?.stars[1] === g2.total, again);
+    await c('delete', { password: 'long enough' });
+  } else console.log('note: the guest missed the spy, those checks were skipped');
+
+  const board = await a('board');
+  if (right) check('on the scoreboard', board.board.some((r) => r.name === A && r.me && r.caught === 1 && r.points === worth), board);
+  check('losers are not', !board.board.some((r) => r.name === B));
+  check('board shows no ids or passwords', !/password|"id"/.test(a.last));
+
+  // Collecting stars until the next city opens. A guest keeps the stars on the phone.
+  const collect = async (ask, kept) => {
+    for (let total = kept.total || 0; total < 9;) {
+      const r = await watch(ask, 'expert', 2);
+      let got = await ask('arrest', { round: r.id, person: r.suspects[0], step: r.step, total, proof: kept.proof || '' });
+      if (!got.right && r.suspects[1] !== undefined) got = await ask('arrest', { round: r.id, person: r.suspects[1], step: r.step, total, proof: kept.proof || '' });
+      if (!got.right) continue;
+      check('stars on Expert', got.gain === (got.firstTry ? 9 : 6), got);
+      const now = got.me ? got.me.stars[1] : got.total;
+      check('stars add up', now === total + got.gain, { total, got });
+      total = now;
+      kept = { total, proof: got.proof };
+    }
+    return kept;
+  };
+  const [, kept] = await Promise.all([collect(a, { total: (await a('me')).me.stars[1] }), collect(guest, { total: g2.total, proof: g2.proof })]);
+  check('enough stars open the next city', !!(await a('start', { level: 'relaxed', stage: 2 })).round);
+  check('but not the one after it', (await a('start', { level: 'relaxed', stage: 3 })).error === 'locked');
+  const d = browser(), moved = await d('register', { name: 'Nov ' + run, password: 'long enough', wins: [{ stage: 1, stars: kept.total, proof: kept.proof }] });
+  check('collected as a guest, kept in the account', moved.me?.stars[1] === kept.total, moved);
+  check('and the next city is open there', !!(await d('start', { level: 'relaxed', stage: 2 })).round);
+  await d('delete', { password: 'long enough' });
+
+  // Leaving
+  check('log out', (await a('logout')).me === null && (await a('me')).me === null);
+  check('log in again', (await a('login', { name: A.toLowerCase(), password: 'correct horse' })).me?.name === A);
+  check('delete needs the password', (await a('delete', { password: 'nope nope' })).error === 'wrongPassword');
+  check('delete', (await a('delete', { password: 'correct horse' })).me === null);
+  check('really gone', (await a('login', { name: A, password: 'correct horse' })).error === 'wrongLogin');
+  check('delete the second player', (await b('delete', { password: 'лозинка123' })).me === null);
+  let last;
+  for (let i = 0; i < 11; i++) last = await guest('login', { name: B, password: 'guess number ' + i });
+  check('password guessing is stopped', last.error === 'tooMany', last);
+
+  console.log(`${passed} checks passed, ${failed} failed.`);
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error('STOPPED', e); process.exit(1); });

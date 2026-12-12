@@ -1,0 +1,104 @@
+# Every push to main: check the game, then put it on the hosting.
+# The README tells which five secrets the hosting part needs.
+name: Check and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      database:
+        image: mariadb:11.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 1
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: No passwords in git
+        run: test -z "$(git ls-files '*config.server.php')"
+      - name: No typing mistakes in the code
+        run: |
+          find spy-site tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          find spy-site tests -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Rounds are fair
+        run: php tests/crowd.php 40
+      - name: Accounts, stars and cheating
+        run: |
+          PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8080 -t spy-site > server.log 2>&1 &
+          sleep 2
+          node tests/accounts.js http://127.0.0.1:8080/ || { tail -n 40 server.log; exit 1; }
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency: hosting # never two uploads at the same time
+    env:
+      FTP_HOST: ${{ secrets.FTP_HOST }}
+      FTP_USER: ${{ secrets.FTP_USER }}
+      FTP_FOLDER: ${{ secrets.FTP_FOLDER }}
+      SITE_URL: ${{ secrets.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is the hosting set up?
+        id: hosting
+        env:
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          missing=
+          for name in FTP_HOST FTP_USER LFTP_PASSWORD FTP_FOLDER SITE_URL; do
+            [ -n "${!name}" ] || missing="$missing ${name/LFTP_/FTP_}"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Nothing was uploaded. These secrets are missing:$missing. See the README."
+          else
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prepare the files
+        if: steps.hosting.outputs.ready
+        run: |
+          # check.php is only for the first installation. A new number after ?v= makes phones load the new files.
+          rm spy-site/check.php
+          sed -i -E "s/\?v=[0-9a-z]+/?v=${GITHUB_SHA::8}/g" spy-site/index.html
+          mv spy-site/index.html index.html
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Upload over encrypted FTP
+        if: steps.hosting.outputs.ready
+        env:
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          # Nothing is ever deleted on the hosting, so app/config.server.php stays. index.html goes last,
+          # so nobody gets the new page while the other files are still on their way.
+          cat > upload.lftp <<END
+          set cmd:fail-exit yes
+          set net:max-retries 3
+          set net:timeout 30
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
+          open --env-password -u "$FTP_USER" "ftp://$FTP_HOST"
+          cd "$FTP_FOLDER"
+          mirror --reverse --no-perms --parallel=2 spy-site .
+          put index.html
+          bye
+          END
+          lftp -f upload.lftp
+      - name: Does the website work?
+        if: steps.hosting.outputs.ready
+        run: |
+          site="${SITE_URL%/}"
+          curl -fsSL --retry 3 "$site/" | grep -q "v=${GITHUB_SHA::8}" || { echo "::error::The website does not show the new version. Check FTP_FOLDER and SITE_URL."; exit 1; }
+          curl -fsS --retry 3 -H 'Content-Type: application/json' -d '{"action":"board"}' "$site/api.php" | grep -q '"board"' || { echo "::error::The files are uploaded, but the game cannot reach its database. Check app/config.server.php on the hosting."; exit 1; }

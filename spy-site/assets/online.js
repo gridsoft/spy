@@ -123,6 +123,7 @@ async function accuse(id) {
     game.stars = answer.stars;
     game.quick = answer.quick;
     game.gain = answer.gain;
+    Album.collect(answer);
     if (answer.proof) guest[stageNo] = { stage: stageNo, stars: answer.total, proof: answer.proof }; // also for an account made later in this visit
   }
   game.opened = !wasOpen && isOpen(stageNo + 1);
@@ -217,11 +218,11 @@ function leaveSheet() {
   if (g.over || g.mode === 'map') home();
 }
 
-/** The two buttons in the sky of the map. */
+/** The buttons in the sky of the map. */
 function addLinks() {
   const row = add('div', '', stage);
   row.id = 'links';
-  row.append(btn('', '', openBoard), btn('', '', () => (me ? openAccount() : openForm('login'))));
+  row.append(btn('', '', openBoard), btn('', '', () => (me ? openAccount() : openForm('login'))), btn('', 'book', () => Album.open(stageNo)));
   refreshLinks();
 }
 function refreshLinks() {
@@ -229,9 +230,13 @@ function refreshLinks() {
   const row = $('links');
   if (!row) return;
   row.firstChild.innerHTML = CUP + '<span></span>';
-  row.lastChild.innerHTML = (me ? cartoon(me.name, true) : PERSON) + '<span></span>';
+  const [, account, book] = row.children;
+  account.innerHTML = (me ? cartoon(me.name, true) : PERSON) + '<span></span>';
+  book.innerHTML = Album.ICON + '<span></span>';
   row.firstChild.lastChild.textContent = T.board;
-  row.lastChild.lastChild.textContent = me ? me.name : T.login;
+  account.lastChild.textContent = me ? me.name : T.login;
+  book.lastChild.innerHTML = `<b>${T.album.name}</b> ${Album.count()}/${Album.ALL}`;
+  book.setAttribute('aria-label', T.album.name);
 }
 
 /** Every player has a cartoon of their own. It comes from the name, so it is always the same one. */
@@ -266,6 +271,7 @@ function podium(page, best) {
     score.textContent = row.points;
     add('small', '', score).textContent = T.points(row.points);
     add('small', '', block).textContent = row.rival ? T.rival : T.caughtTotal(row.caught);
+    if (row.gold) name.classList.add('gold');
   }
 }
 
@@ -308,10 +314,11 @@ async function openBoard() {
     li.value = place;
     if (row.me) li.className = 'me';
     add('i', '', li).textContent = place;
-    add('em', cartoon(row.name, true), li);
+    const face = add('em', cartoon(row.name, true), li);
+    if (row.gold) face.className = 'gold'; // a whole page of the album is full
     const name = add('span', '', li);
     name.textContent = called(row); // names are always text, never code
-    add('small', '', name).textContent = row.rival ? T.rival : `${T.caughtTotal(row.caught)}, ${T.playedTotal(row.played).toLowerCase()}`;
+    add('small', '', name).textContent = row.rival ? T.rival : `${T.caughtTotal(row.caught)}, ${T.playedTotal(row.played).toLowerCase()}${row.gold ? `, ${T.album.gold(row.gold)}` : ''}`;
     const n = add('strong', '', li);
     n.textContent = row.points;
     if (row.points > 999) n.className = 'long';
@@ -444,9 +451,10 @@ function openForm(mode) {
   if (isNew) note(form, T.passwordNote);
   const email = isNew ? emailField(form, T.emailOptional) : null;
   if (isNew) note(form, T.emailNote);
-  sending(page, form, isNew ? T.register : T.login, mode, () => ({ name: name.value, password: password.value, email: email?.value, wins: Object.values(guest) }), () => {
+  sending(page, form, isNew ? T.register : T.login, mode, () => ({ name: name.value, password: password.value, email: email?.value, wins: Object.values(guest), stickers: Album.mine() }), () => {
     if (guest[1]) keep.set('stage', stageNo); // go on from the same city
-    guest = {}; // the stars belong to the account now
+    guest = {}; // the stars and stickers belong to the account now
+    Album.forget();
     leaveSheet();
   });
   if (!isNew) page.append(btn(T.forgot, 'plain', openForgot));
@@ -505,7 +513,7 @@ async function openAccount() {
   add('p', '', page).textContent = `${T.caughtTotal(me.caught)}. ${T.playedTotal(me.played)}. ${me.points ? T.place(me.place) : T.noPlace}`;
   add('p', '', page).textContent = T.stars(STAGES.reduce((sum, _, i) => sum + starsOf(i + 1), 0)) + '.';
   if (me.email) add('p', '', page).textContent = `${T.email}: ${me.email}`;
-  page.append(btn(T.board, 'go', openBoard), btn(me.email ? T.changeEmail : T.addEmail, '', openEmail), btn(T.logout, '', async () => {
+  page.append(btn(T.board, 'go', openBoard), btn(`${T.album.name} ${Album.count()}/${Album.ALL}`, '', () => Album.open(stageNo)), btn(me.email ? T.changeEmail : T.addEmail, '', openEmail), btn(T.logout, '', async () => {
     const answer = await ask('logout');
     if (!answer.error) leaveSheet();
   }), btn(T.remove, 'plain', openRemove));

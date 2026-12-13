@@ -190,6 +190,12 @@ const WORDS = {
     guest: 'Најави се за да ги зачуваш ѕвездите и поените.', loading: 'Се вчитува…',
     remove: 'Избриши ја сметката', removeNote: 'Името, лозинката, е-поштата и резултатите ќе бидат избришани засекогаш. Внеси ја лозинката за да потврдиш.',
     waitJob: 'Чекај ја првата задача', checking: 'Се проверува…', net: 'Нема врска. Се обидуваме повторно…',
+    album: {
+      name: 'Албум', fresh: (n) => (n === 1 ? 'Нова налепница!' : `${n} нови налепници!`), full: (city) => `${city}: полн албум!`, done: 'Полн!', total: (n, all) => `${n} од ${all}`,
+      tap: 'Допри налепница за да ја прочиташ вистинската приказна.', how: 'Фати го шпионот! За секое место каде што направил беља добиваш налепница.',
+      notYet: 'Ја немаш уште. Фати го шпионот откако ќе направи беља тука!', locked: 'Овој град е сè уште заклучен. Собирај ѕвезди за да го отвориш!',
+      guest: 'Најави се за да ги зачуваш налепниците.', gold: (n) => `полни албуми: ${n}`, sticker: 'Налепница', have: 'ја имаш', missing: 'ја немаш', back: 'Претходен град', on: 'Следен град',
+    },
     dare: {
       button: 'Предизвикај пријател', title: 'Предизвик', one: 'Предизвик', you: 'Ти', friend: 'Пријател', none: 'шпионот избега', time: (n) => `за ${n} с`,
       hint: 'Прати го ова на пријател! Ќе ја добие истата толпа и истиот шпион.',
@@ -464,11 +470,18 @@ const WORDS = {
     place: (n) => `You are number ${n}.`, noPlace: 'Catch a spy to climb the scoreboard!',
     players: (n) => `Everybody: ${n}`, rival: 'Game character',
     rivals: ['Sherlock Tomcat', 'Miss Magnifier', 'Agent Croissant', 'Inspector Pizza', 'Lady Umbrella', 'Captain Gondola', 'Count Strudel', 'Madame Eclair', 'Detective Burek', 'Commissioner Cheese',
-      'Doctor Waffle', 'Agent Ajvar', 'Grandpa Binoculars', 'Sir Baguette', 'Aunt Detective', 'Prince Spaghetti', 'Granny Rada 007', 'Agent Bun', 'Agent Pigeon', 'Confused Tourist'], // in the order of RIVALS in app/Server.php toMe: 'Where am I?', toBest: 'Best 3',
+      'Doctor Waffle', 'Agent Ajvar', 'Grandpa Binoculars', 'Sir Baguette', 'Aunt Detective', 'Prince Spaghetti', 'Granny Rada 007', 'Agent Bun', 'Agent Pigeon', 'Confused Tourist'], // in the order of RIVALS in app/Server.php
+    toMe: 'Where am I?', toBest: 'Best 3',
     emptyBoard: 'No spies caught yet. Be the first!', boardNote: 'For each spy: Relaxed 1 point, Normal 2, Expert 3. Each next city is worth 1 point more. Catching the spy with your first arrest doubles the points. If the spy gets away, or you leave the round, you lose as many points, but never below 0. If points are equal, fewer games is better.',
     guest: 'Log in to keep your stars and points.', loading: 'Loading…',
     remove: 'Delete account', removeNote: 'Your name, password, email and results will be deleted for good. Type your password to confirm.',
     waitJob: 'Wait for the first job', checking: 'Checking…', net: 'No connection. Trying again…',
+    album: {
+      name: 'Album', fresh: (n) => (n === 1 ? 'New sticker!' : `${n} new stickers!`), full: (city) => `${city}: album full!`, done: 'Full!', total: (n, all) => `${n} of ${all}`,
+      tap: 'Tap a sticker to read its true story.', how: 'Catch the spy! You get a sticker for every place where he did a secret job.',
+      notYet: 'You do not have it yet. Catch the spy after he did a job here!', locked: 'This city is still locked. Collect stars to open it!',
+      guest: 'Log in to keep your stickers.', gold: (n) => `full albums: ${n}`, sticker: 'Sticker', have: 'you have it', missing: 'missing', back: 'Previous city', on: 'Next city',
+    },
     dare: {
       button: 'Challenge a friend', title: 'Challenge', one: 'Challenge', you: 'You', friend: 'A friend', none: 'the spy escaped', time: (n) => `in ${n} s`,
       hint: 'Send this to a friend! They get the same crowd and the same spy.',

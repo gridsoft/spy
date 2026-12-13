@@ -147,6 +147,15 @@ The map already has 30 cities with names. Number 10, Istanbul, can be played by 
 
 Then run `php tests/crowd.php`, which plays many rounds and checks that they are fair.
 
+## Souvenir album
+
+- Catching the spy gives a **sticker** for every place where he did a job in that round, with the true story of the place.
+  There are 50 stickers, 4 to 6 for each city. Challenges give none.
+- The album opens from the map, from the account page and from the result screen. Missing stickers are grey shadows.
+- A city with all its stickers gives the player a gold frame with a star on the scoreboard.
+- Guests keep their stickers only for this visit, and take them along when they log in or make an account.
+- Stickers are kept in the table `spy_stickers`. A new place in `STAGES` gets its sticker by itself.
+
 ## Challenge a friend
 
 - After a round as the detective, *Challenge a friend* makes a link for Viber, WhatsApp or any other app. It opens **exactly the same round**:
@@ -171,6 +180,7 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 | `spy-site/app/Mail.php` | The "forgotten password" letter |
 | `spy-site/assets/words.js` | Every text: the funny jobs, the true stories, and the names of the 30 cities |
 | `spy-site/assets/share.js`, `spy-site/share.php` | Sharing results on Instagram and Facebook |
+| `spy-site/assets/album.js` | The souvenir album |
 | `spy-site/assets/dare.js` | Challenge a friend. The link goes through `share.php` too |
 | `spy-site/assets/intro.js` | The first page: the story as a comic, and "How to play" |
 | `tests/crowd.php` | Checks that rounds are fair |

@@ -93,6 +93,8 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   }
   const afterA = (await a('me')).me;
   if (right) {
+    const win = right.find((t) => t.right), seenJobs = ra.steps.slice(0, ra.step + 1).filter((s) => s.e).map((s) => s.e);
+    check('a sticker for every place he worked at', JSON.stringify([...win.fresh].sort()) === JSON.stringify([...seenJobs].sort()) && JSON.stringify(afterA.stickers) === JSON.stringify([...seenJobs].sort()), { win, seenJobs });
     check('six taps count once', right.filter((t) => t.right).length === 1 && afterA.caught === beforeA.caught + 1 && afterA.points === beforeA.points + worth, { right, afterA });
     // After 3 jobs there is no star for being quick: one for the catch, one for the first arrest, three times on Expert
     check('stars for the catch', afterA.stars[1] === worth, afterA);
@@ -100,6 +102,7 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   } else console.log('note: the spy was not among the first tries, six-tap check skipped');
   check('played counts both rounds', afterA.played === 2, afterA);
   check('no stars without a catch', JSON.stringify((await b('me')).me.stars) === '{}');
+  check('no stickers without a catch', (await b('me')).me.stickers.length === 0);
 
   // Two wrong arrests
   const wrong = rb.steps[0].p.map((_, i) => i).filter((i) => !rb.suspects.includes(i));
@@ -136,6 +139,13 @@ async function watch(ask, level, jobsWanted, stage = 1) {
     check('a quick guest gets every star', g2.quick && g2.total === (g2.firstTry ? 3 : 2), g2);
     const forged = await c('register', { name: C, password: 'long enough', wins: [{ ...win, stars: 9 }, { ...win, stage: 2 }, { stage: 1, stars: 1, proof: 'x' }, 'junk', null, { stage: [], stars: {}, proof: 5 }] });
     check('made-up wins are ignored', JSON.stringify(forged.me?.stars) === '{}', forged);
+    check('a guest gets stickers too', Object.keys(g2.stickers).length === 2, g2.stickers);
+    const [one, two] = Object.keys(g2.stickers), other = ['gelato', 'column', 'fountain', 'cafe'].find((x) => !g2.stickers[x]);
+    const fake = await c('login', { name: C, password: 'long enough', stickers: { [one]: 'x', [two]: 5, [other]: g2.stickers[one], scooter: g2.stickers[one], '<b>': null } });
+    check('made-up stickers are ignored', fake.me?.stickers.length === 0, fake);
+    const kept = await c('login', { name: C, password: 'long enough', stickers: g2.stickers });
+    check('real stickers move into the account', JSON.stringify(kept.me?.stickers) === JSON.stringify([one, two].sort()), kept);
+    check('strange stickers do no harm', (await c('login', { name: C, password: 'long enough', stickers: 'junk' })).me?.stickers.length === 2);
     const real = await c('login', { name: C, password: 'long enough', wins: [win] });
     check('a real win is kept, without points', real.me?.stars[1] === g2.total && real.me.points === 0, real);
     const again = await c('login', { name: C, password: 'long enough', wins: [win, win] });
@@ -181,6 +191,11 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('enough stars open the next city', !!(await a('start', { level: 'relaxed', stage: 2 })).round);
   check('but not the one after it', (await a('start', { level: 'relaxed', stage: 3 })).error === 'locked');
   const d = browser(), moved = await d('register', { name: 'Nov ' + run, password: 'long enough', wins: [{ stage: 1, stars: kept.total, proof: kept.proof }] });
+  // A whole page of the album gives a gold frame on the scoreboard
+  const catchOne = async () => { const r = await watch(a, 'relaxed', 2); let got; for (const person of r.suspects.slice(0, 2)) { got = await a('arrest', { round: r.id, person, step: r.step }); if (got.right) break; } };
+  for (let i = 0; i < 25 && (await a('me')).me.stickers.filter((x) => ['gelato', 'column', 'fountain', 'cafe'].includes(x)).length < 4; i++) await catchOne();
+  const row = (await a('board', { focus: true })).board.find((r) => r.me);
+  check('a full page of the album shows on the scoreboard', row?.gold === 1, row);
   check('collected as a guest, kept in the account', moved.me?.stars[1] === kept.total, moved);
   check('and the next city is open there', !!(await d('start', { level: 'relaxed', stage: 2 })).round);
   await d('delete', { password: 'long enough' });

@@ -118,6 +118,13 @@ class Server
             }
             $this->db->exec('ALTER TABLE spy_stars CHANGE stars total SMALLINT UNSIGNED NOT NULL');
         }
+        // The souvenir album: one sticker for every place where the player caught the spy after a job.
+        $this->db->exec('CREATE TABLE IF NOT EXISTS spy_stickers (
+            user_id INT UNSIGNED NOT NULL,
+            place VARCHAR(20) CHARACTER SET ascii NOT NULL,
+            PRIMARY KEY (user_id, place),
+            FOREIGN KEY (user_id) REFERENCES spy_users (id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
         $this->db->exec('CREATE TABLE IF NOT EXISTS spy_rounds (
             id CHAR(32) CHARACTER SET ascii NOT NULL PRIMARY KEY,
             user_id INT UNSIGNED NULL,
@@ -191,6 +198,7 @@ class Server
             'place'  => $this->place($user),
             'email'  => self::hint($user['email'] ?? null),
             'stars'  => (object)$this->stars((int)$user['id']),
+            'stickers' => $this->stickers((int)$user['id']),
         ];
     }
 
@@ -219,6 +227,7 @@ class Server
         self::checkPassword($password);
         $email = self::cleanEmail($email);
         $this->run('SELECT 1 FROM spy_stars LIMIT 1'); // an older database is upgraded here, before the name is taken
+        $this->run('SELECT 1 FROM spy_stickers LIMIT 1');
         $this->limit('register', 30, 3600);
         try {
             $this->run('INSERT INTO spy_users (name, name_key, password, email, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -412,9 +421,37 @@ class Server
         return isset(Crowd::STAGES[$stage]) && $total > 0 && $total < 60000 && hash_equals($this->proof($stage, $total), $proof);
     }
 
-    /** Wins from before the player logged in: the cities stay open and the stars stay, but there are no points for them. */
-    public function claim(array $user, $wins): array
+    /** @return string[] the places in the player's album */
+    private function stickers(int $userId): array
     {
+        return $this->run('SELECT place FROM spy_stickers WHERE user_id = ? ORDER BY place', [$userId])->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /** Puts stickers in the album. Returns only the new ones. */
+    private function stick(int $userId, array $places): array
+    {
+        return array_values(array_filter($places, function ($place) use ($userId) {
+            return $this->run('INSERT IGNORE INTO spy_stickers (user_id, place) VALUES (?, ?)', [$userId, $place])->rowCount() > 0;
+        }));
+    }
+
+    /** A guest's phone keeps the stickers itself too, each with a proof like this one. */
+    private function stickerProof(string $place): string
+    {
+        return substr(hash_hmac('sha256', "sticker|$place", 'spy' . $this->config['db_pass']), 0, 32);
+    }
+
+    /** Wins from before the player logged in: the cities stay open, the stars and stickers stay, but there are no points for them. */
+    public function claim(array $user, $wins, $stickers = null): array
+    {
+        $places = array_merge(...array_column(Crowd::STAGES, 'places'));
+        $real = [];
+        foreach (is_array($stickers) ? $stickers : [] as $place => $proof) {
+            if (in_array($place, $places, true) && is_string($proof) && hash_equals($this->stickerProof($place), $proof)) {
+                $real[] = $place;
+            }
+        }
+        $this->stick((int)$user['id'], $real);
         foreach (is_array($wins) ? array_slice($wins, 0, 30) : [] as $win) {
             $stage = $win['stage'] ?? null;
             $stars = $win['stars'] ?? null;
@@ -569,8 +606,8 @@ class Server
             $firstTry = $left === self::ARRESTS - 1;
             $points = $right ? $round['points'] * ($firstTry ? 2 : 1) : 0;
             // One star for the spy, one for the first arrest and one for being quick.
-            $jobs = count(array_filter(array_column(array_slice($plan['steps'], 0, $step + 1), 'e')));
-            $quick = $jobs <= self::QUICK;
+            $jobs = array_values(array_filter(array_column(array_slice($plan['steps'], 0, $step + 1), 'e')));
+            $quick = count($jobs) <= self::QUICK;
             $stars = $right ? 1 + (int)$firstTry + (int)$quick : 0;
             $this->run('UPDATE spy_rounds SET arrests = ?, open = ?, stars = ?, step = ? WHERE id = ?', [$left, $over ? 0 : 1, $over ? $stars : null, $step, $id]);
             if ($right && $user) {
@@ -587,9 +624,10 @@ class Server
                 if ($user) {
                     $this->run('INSERT INTO spy_stars (user_id, stage, total) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE total = LEAST(60000, total + VALUES(total))',
                         [$user['id'], $plan['stage'], $gain]);
+                    $answer += ['fresh' => $this->stick((int)$user['id'], $jobs)]; // a sticker for every place he worked at
                 } else {
                     $total = $gain + ($this->proven($plan['stage'], $total, $proof) ? $total : 0);
-                    $answer += ['total' => $total, 'proof' => $this->proof($plan['stage'], $total)];
+                    $answer += ['total' => $total, 'proof' => $this->proof($plan['stage'], $total), 'stickers' => array_combine($jobs, array_map([$this, 'stickerProof'], $jobs))];
                 }
             }
             return $answer;
@@ -680,15 +718,34 @@ class Server
     {
         $rows = $this->run("SELECT id, name, points, caught, played, rival FROM spy_users
             ORDER BY points DESC, played ASC, caught_at ASC, id ASC LIMIT $count OFFSET $from")->fetchAll();
-        return array_map(function ($row) use ($user) {
+        $gold = $this->fullAlbums(array_column($rows, 'id'));
+        return array_map(function ($row) use ($user, $gold) {
             return [
                 'name'   => $row['name'],
                 'points' => (int)$row['points'],
                 'caught' => (int)$row['caught'],
                 'played' => (int)$row['played'],
                 'rival'  => (int)$row['rival'],
+                'gold'   => $gold[$row['id']] ?? 0,
                 'me'     => $user !== null && (int)$row['id'] === (int)$user['id'],
             ];
         }, $rows);
+    }
+
+    /** @return array<int,int> player => cities with every sticker */
+    private function fullAlbums(array $userIds): array
+    {
+        if (!$userIds) {
+            return [];
+        }
+        $has = [];
+        foreach ($this->run('SELECT user_id, place FROM spy_stickers WHERE user_id IN (' . implode(',', array_map('intval', $userIds)) . ')')->fetchAll() as $row) {
+            $has[$row['user_id']][] = $row['place'];
+        }
+        return array_map(function ($places) {
+            return count(array_filter(Crowd::STAGES, function ($stage) use ($places) {
+                return !array_diff($stage['places'], $places);
+            }));
+        }, $has);
     }
 }

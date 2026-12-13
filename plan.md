@@ -2,21 +2,23 @@
 
 Goal: make the game more fun, and give people a reason to come back tomorrow.
 
-Steps 1 and 2 made every city different and gave the detective something to do all the time.
-Steps 3 to 6 bring players back and bring new ones.
+**Done:** steps 1, 2, 4 and 5. **Next:** step 3, the mission of the day. Step 0 is partly done.
+
+Steps 1 and 2 made every city different and gave the detective something to do all the time. Step 4 brings new players.
+Step 5 gives people something to collect. Steps 3 and 6 bring players back.
 
 | Step | What | Why | Size | Status |
 |---|---|---|---|---|
-| 0 | Go online and watch people play | Learn what really bores or confuses them | small | upload is automatic once the hosting secrets are set |
-| 1 | City surprises | Every city feels new | large | done: all eight cities after Rome |
-| 2 | Clues, and losing points | No more dull waiting, and something at stake | medium | done. Silly tourists are left for later |
-| 3 | Mission of the day | A reason to come back every day | large | |
-| 4 | Challenge a friend | New players for free | medium | done |
-| 5 | Souvenir album | Something to collect | medium | |
-| 6 | Don Mustachio comes alive | More laughs | small | |
-| 7 | Istanbul, Cairo, Petra | More to discover | large | |
+| 0 | Go online and watch people play | Learn what really bores or confuses them | small | 🔶 online, the rest is open |
+| 1 | City surprises | Every city feels new | large | ✅ done: all eight cities after Rome |
+| 2 | Clues, and losing points | No more dull waiting, and something at stake | medium | ✅ done. Silly tourists are left for later |
+| 3 | Mission of the day | A reason to come back every day | large | ⬜ **next** |
+| 4 | Challenge a friend | New players for free | medium | ✅ done |
+| 5 | Souvenir album | Something to collect | medium | ✅ done |
+| 6 | Don Mustachio comes alive | More laughs | small | ⬜ |
+| 7 | Istanbul, Cairo, Petra | More to discover | large | ⬜ |
 
-After each step: test, make a new ZIP, put it online, and play it for a few days before starting the next step.
+After each step: test, push to `main` (GitHub puts it online), and play it for a few days before starting the next step.
 
 ## Always true
 
@@ -29,7 +31,10 @@ After each step: test, make a new ZIP, put it online, and play it for a few days
 
 ## Step 0: go online and watch
 
-- [ ] Upload `spy-game.zip`, open `check.php`, then delete it
+- [x] Put the game online. `check.php` is not on the website any more
+- [x] New versions go online by themselves after every push
+- [ ] Force HTTPS in cPanel: the address still opens without https too (checked 13 December 2026)
+- [ ] Switch on email for forgotten passwords: `site_url` and `mail_from` in `config.server.php` on the hosting. They are still empty or missing
 - [ ] Play on a real Android phone and a real iPhone: sound, sharing, login, forgotten password
 - [ ] Let 3 to 5 people of different ages play while you watch and do not help. Write down where they stop, ask or yawn
 - [ ] Add a short privacy page, because the game stores names and emails
@@ -66,11 +71,12 @@ The surprise begins right after an alarm, while the player wants to ask people.
 
 More tourists only made people wait, and asking witnesses (where the spy lied) was a puzzle nobody understood. Now:
 
-- Every alarm brings one true clue: hat, bag or sunglasses. Somebody in the crowd says it in a bubble that comes and goes.
-- Tapping people marks them. That gives the player something to do between two alarms.
-- About 10 seconds between alarms instead of 25.
-- The first three rounds explain themselves with one short hint at a time.
-- A lost round, or one left in the middle, takes points away. Never below 0.
+- [x] Every alarm brings one true clue: hat, bag or sunglasses. Somebody in the crowd says it in a bubble that comes and goes.
+- [x] Tapping people marks them. That gives the player something to do between two alarms.
+- [x] About 10 seconds between alarms instead of 25.
+- [x] The first three rounds explain themselves with one short hint at a time.
+- [x] A lost round, or one left in the middle, takes points away. Never below 0.
+- [x] A bigger map: the row of clues under it is gone, and everything around the map is smaller during a round.
 
 Rule for everything new: somebody who has never played must know what to do without reading the rules.
 
@@ -112,7 +118,7 @@ differently and the square mirrored.
 - [x] A "Challenge a friend" button next to Share
 - [x] Tests: same round for both, old links explain themselves, no points
 
-## Step 5: souvenir album
+## Step 5: souvenir album (done, 13 December 2026)
 
 Catching the spy gives a sticker for every place where he did a job in that round, with its true story. There are 50 places
 in the nine cities.
@@ -121,9 +127,9 @@ in the nine cities.
 - A full city gives a gold frame next to the player's name on the scoreboard.
 - Guests see the album, and need an account to keep it.
 
-- [ ] New table `spy_stickers`, filled by the server after each catch
-- [ ] Album page, opened from the map and the account page
-- [ ] Use the stories that are already in `assets/words.js`
+- [x] New table `spy_stickers`, filled by the server after each catch
+- [x] Album page, opened from the map and the account page
+- [x] Use the stories that are already in `assets/words.js`
 
 ## Step 6: Don Mustachio comes alive
 

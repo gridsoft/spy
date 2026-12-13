@@ -551,6 +551,7 @@ function brief(mode, again, dare) {
   news('');
   g = newGame(mode);
   g.dare = dare;
+  Album.calm();
   panel.className = '';
   build(); paint(); drawHead();
   const known = keep.get('rules', {})[mode];
@@ -750,8 +751,9 @@ function end() {
   if (g.stars) title.insertAdjacentHTML('beforeend', starRow(g.stars));
   if (g.opened) {
     add('p', T.opened(nextCity), panel).className = 'opened';
-    add('div', Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 41 + 7) % 100}%;background:${COATS[i % 8]};animation-delay:${(i * .37) % 1.4}s"></i>`).join(''), stage).className = 'confetti';
   }
+  const got = g.mode === 'detective' && won ? Album.news(stageNo) : null;
+  if (g.opened || got?.matches('.gold')) add('div', Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 41 + 7) % 100}%;background:${COATS[i % 8]};animation-delay:${(i * .37) % 1.4}s"></i>`).join(''), stage).className = 'confetti';
   add('p', text, panel);
   if (g.mode === 'detective') { // the stars of this city, and how to get more of them
     const left = starsLeft(stageNo);
@@ -762,7 +764,8 @@ function end() {
   }
   if (g.mode === 'detective') addResult();
   const last = g.done[g.done.length - 1];
-  if (last) {
+  if (got) [...panel.querySelectorAll('p')].pop().after(got);
+  else if (last) {
     const fact = add('p', `<b>${T.didYouKnow}</b> ${T.jobs[last].fact}`);
     fact.className = 'fact';
     [...panel.querySelectorAll('p')].pop().after(fact);

@@ -34,9 +34,9 @@ function handle(Server $server, array $in): array
         case 'me':
             return ['me' => $server->profile($user)];
         case 'register':
-            return ['me' => $server->profile($server->claim($server->register($text('name'), $text('password'), $text('email')), $in['wins'] ?? null))];
+            return ['me' => $server->profile($server->claim($server->register($text('name'), $text('password'), $text('email')), $in['wins'] ?? null, $in['stickers'] ?? null))];
         case 'login':
-            return ['me' => $server->profile($server->claim($server->login($text('name'), $text('password')), $in['wins'] ?? null))];
+            return ['me' => $server->profile($server->claim($server->login($text('name'), $text('password')), $in['wins'] ?? null, $in['stickers'] ?? null))];
         case 'forgot':
             $server->forgot($text('email'), $text('lang'));
             return ['ok' => true];

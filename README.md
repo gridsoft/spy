@@ -107,9 +107,12 @@ To change the points, edit `LEVELS` and `STAGES` in `spy-site/app/Crowd.php`, `p
 
 Open **phpMyAdmin** in cPanel and choose the table `spy_users`.
 
+- **Game characters**: 20 funny detectives with 3 to 150 points keep the scoreboard lively. They are added once, by themselves, and are marked
+  as "Лик од играта". In the table their `rival` is above 0. When there are enough real players, remove them with
+  `DELETE FROM spy_users WHERE rival > 0;` and they do not come back.
 - **Remove a player** (for example with an offensive name): delete the row. Their logins and rounds go with it.
 - **Change a name**: edit `name`, and write the same name in small letters in `name_key`.
-- **Start the scoreboard from zero**: run `UPDATE spy_users SET points = 0, caught = 0, played = 0, caught_at = 0;`
+- **Start the scoreboard from zero**: run `UPDATE spy_users SET points = 0, caught = 0, played = 0, caught_at = 0 WHERE rival = 0;`
   To close the cities again as well, also run `DELETE FROM spy_stars;`
 - **Forgotten password**: players who gave an email can ask for a link in the game. It works once, for 1 hour.
   Without an email there is no way back in, unless you write their email in `email` and they then ask for a link.

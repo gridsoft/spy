@@ -17,6 +17,14 @@ class Server
     const BOARD_PAGE = 50; // players sent at a time
     const RESET_MINUTES = 60;
 
+    /** Characters of the game on the scoreboard, so there is always somebody to overtake. The English names are in assets/words.js. */
+    const RIVALS = [
+        'Шерлок Мачор' => 150, 'Мис Лупа' => 138, 'Агент Кроасан' => 126, 'Инспектор Пица' => 115, 'Леди Чадор' => 104,
+        'Капетан Гондола' => 94, 'Гроф Штрудла' => 84, 'Мадам Еклер' => 75, 'Детектив Бурек' => 66, 'Комесар Сирење' => 58,
+        'Доктор Вафла' => 50, 'Агент Ајвар' => 43, 'Дедо Двоглед' => 36, 'Сер Багет' => 30, 'Тетка Детективка' => 24,
+        'Принц Спагети' => 19, 'Баба Рада 007' => 14, 'Агент Кифла' => 10, 'Агент Гулаб' => 6, 'Збунет Турист' => 3,
+    ];
+
     private PDO $db;
     private array $config;
 
@@ -68,6 +76,16 @@ class Server
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
         if (!$this->run("SHOW COLUMNS FROM spy_users LIKE 'email'")->fetch()) { // made by the first version of the game
             $this->db->exec('ALTER TABLE spy_users ADD email VARCHAR(254) CHARACTER SET ascii NULL AFTER password, ADD KEY email (email)');
+        }
+        if (!$this->run("SHOW COLUMNS FROM spy_users LIKE 'rival'")->fetch()) { // 0 = a real player, 1 and up = a character of the game
+            $this->db->exec('ALTER TABLE spy_users ADD rival TINYINT UNSIGNED NOT NULL DEFAULT 0');
+            $number = 0;
+            foreach (self::RIVALS as $name => $points) {
+                $caught = intdiv($points + 5, 6);
+                // "-" is no password, so nobody can log in as one of them. A name that is already taken is left out.
+                $this->run('INSERT IGNORE INTO spy_users (name, name_key, password, points, caught, played, created_at, rival) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$name, mb_strtolower($name), '-', $points, $caught, $caught + 3, time(), ++$number]);
+            }
         }
         $this->db->exec('CREATE TABLE IF NOT EXISTS spy_resets (
             token CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
@@ -546,7 +564,7 @@ class Server
 
     private function ranking(?array $user, int $from, int $count): array
     {
-        $rows = $this->run("SELECT id, name, points, caught, played FROM spy_users
+        $rows = $this->run("SELECT id, name, points, caught, played, rival FROM spy_users
             ORDER BY points DESC, played ASC, caught_at ASC, id ASC LIMIT $count OFFSET $from")->fetchAll();
         return array_map(function ($row) use ($user) {
             return [
@@ -554,6 +572,7 @@ class Server
                 'points' => (int)$row['points'],
                 'caught' => (int)$row['caught'],
                 'played' => (int)$row['played'],
+                'rival'  => (int)$row['rival'],
                 'me'     => $user !== null && (int)$row['id'] === (int)$user['id'],
             ];
         }, $rows);

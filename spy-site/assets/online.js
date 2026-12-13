@@ -220,6 +220,9 @@ function cartoon(name, headOnly) {
 }
 const CROWN = '<svg class="crown" viewBox="0 0 40 28" aria-hidden="true"><path d="M4 24L2 7l10 8 8-13 8 13 10-8-2 17z" fill="#ffd23f" stroke="#33203a" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="18" r="3" fill="#d62f2f"/></svg>';
 
+/** Characters of the game have a name in both languages, and say what they are instead of how much they played. */
+const called = (row) => (row.rival && T.rivals?.[row.rival - 1]) || row.name;
+
 /** The three best, standing on their steps. Empty steps invite new players. */
 function podium(page, best) {
   const list = add('ol', '', page);
@@ -230,14 +233,14 @@ function podium(page, best) {
     const hero = add('div', (i === 0 && row ? CROWN : '') + cartoon(row ? row.name : 'x'), li);
     hero.className = 'hero';
     const name = add('b', '', li);
-    name.textContent = row ? row.name : T.freeSpot; // names are always text, never code
+    name.textContent = row ? called(row) : T.freeSpot; // names are always text, never code
     const block = add('div', `<i>${i + 1}</i>`, li);
     block.className = 'block';
     if (!row) continue;
     const score = add('strong', '', block);
     score.textContent = row.points;
     add('small', '', score).textContent = T.points(row.points);
-    add('small', '', block).textContent = T.caughtTotal(row.caught);
+    add('small', '', block).textContent = row.rival ? T.rival : T.caughtTotal(row.caught);
   }
 }
 
@@ -282,8 +285,8 @@ async function openBoard() {
     add('i', '', li).textContent = place;
     add('em', cartoon(row.name, true), li);
     const name = add('span', '', li);
-    name.textContent = row.name; // names are always text, never code
-    add('small', '', name).textContent = `${T.caughtTotal(row.caught)}, ${T.playedTotal(row.played).toLowerCase()}`;
+    name.textContent = called(row); // names are always text, never code
+    add('small', '', name).textContent = row.rival ? T.rival : `${T.caughtTotal(row.caught)}, ${T.playedTotal(row.played).toLowerCase()}`;
     const n = add('strong', '', li);
     n.textContent = row.points;
     if (row.points > 999) n.className = 'long';

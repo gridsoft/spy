@@ -450,3 +450,4 @@ footer .way b{font-size:21px}
 .board .gap{text-align:center;font-size:15px;padding:6px}
 .rest li.me{scale:1.02}
 .rest strong.long{font-size:17px}
+@media(max-width:350px){.block strong small{display:block;margin:0}}

@@ -131,6 +131,9 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   for (let part; !part || part.board.length; all.push(...part.board)) part = await a('board', { from: all.length });
   check('the ranking has all players', all.length === board.players && new Set(all.map((r) => r.name)).size === all.length, [all.length, board.players]);
   check('also players without points', all.some((r) => r.name === B && r.points === 0));
+  const rivals = all.filter((r) => r.rival);
+  check('20 characters of the game, 150 points at most', rivals.length === 20 && Math.max(...rivals.map((r) => r.points)) === 150 && rivals.every((r) => r.name.length <= 16), rivals.length);
+  check('nobody can log in as a character', (await browser()('login', { name: rivals[0]?.name, password: '-' })).error === 'wrongLogin');
   check('in order of points', all.every((r, i) => !i || all[i - 1].points >= r.points));
   for (const [ask, name] of [[a, A], [b, B]]) {
     const near = await ask('board', { focus: true }), i = near.board.findIndex((r) => r.me);

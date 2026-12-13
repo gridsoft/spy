@@ -238,9 +238,10 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('the start keeps the spy secret', !!peek.round && peek.me.daily.played === true && !/spy|last|first|jobs|there|signs/.test(JSON.stringify({ ...peek, me: 0 })));
   await a('quit', { round: peek.round });
   check('leaving before the first alarm gives the try back', (await a('me')).me.daily.played === false);
-  const dayA = await watch(asDaily(a), 'normal', 3), dayB = await watch(asDaily(b), 'normal', 3);
-  const bags = (r) => r.looks.map((l) => [l[1] > 1, l[5], l[6]].join()).sort().join(' '), alarms = (r) => r.steps.map((s) => s.e).join();
-  check('the same mission for both', bags(dayA.round) === bags(dayB.round) && alarms(dayA).slice(0, 60) === alarms(dayB).slice(0, 60) && dayA.suspects.length === dayB.suspects.length);
+  // Two jobs: every city has that many. After a third alarm he may already be gone.
+  const dayA = await watch(asDaily(a), 'normal', 2), dayB = await watch(asDaily(b), 'normal', 2);
+  const bags = (r) => r.looks.map((l) => [l[1] > 1, l[5], l[6]].join()).sort().join(' '), alarms = (r) => r.steps.slice(0, r.step + 1).map((s) => s.e).join();
+  check('the same mission for both', bags(dayA.round) === bags(dayB.round) && alarms(dayA) === alarms(dayB) && dayA.suspects.length === dayB.suspects.length);
   check('but the people look different', JSON.stringify(dayA.round.looks) !== JSON.stringify(dayB.round.looks));
   const rich = (await a('me')).me;
   let caught = {}, tries = 0;

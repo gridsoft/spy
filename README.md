@@ -82,7 +82,7 @@ file next to `api.php`.
   Everybody is silent while the player points at somebody. The bubble avoids hiding suspects (`speaker` in `assets/game.js`).
   The first clue tells the least and the next ones the most, so most rounds can be solved after two alarms. After three alarms there are no new clues.
 - Tapping people marks them in yellow, to remember who may be the spy. Taps never cost anything, only arrests do.
-- On Easy the people next to the place light up. On Expert the alarm comes 2 steps after the job, so the player has to remember who was there.
+- The game never shows who stands next to the place of a job. Players look for themselves and tap whoever may be the spy. On Expert the alarm comes 2 steps after the job, so the player has to remember who was there.
 - The first three rounds on a phone show one short hint at a time, as yellow bubbles (`coach` in `assets/words.js`).
 - About 10 to 12 seconds pass between two alarms. In the code this is `PATIENCE` in `app/Crowd.php`.
 

@@ -10,9 +10,9 @@
 
 // ------------------------------------------------------------------ setup
 // The level sizes must match app/Crowd.php. people = around the spy you look for, crowd = around you as the spy,
-// late = the alarm comes after the job, glow = it shows who is next to the place, hold = ms everybody stops at an alarm
+// late = the alarm comes after the job, hold = ms everybody stops at an alarm
 const LEVELS = {
-  relaxed: { points: 1, people: 12, crowd: 15, beat: 1700, late: 0, glow: true, hold: 2500, surprise: 4, guess: .12, forget: .3 },
+  relaxed: { points: 1, people: 12, crowd: 15, beat: 1700, late: 0, hold: 2500, surprise: 4, guess: .12, forget: .3 },
   normal:  { points: 2, people: 14, crowd: 18, beat: 1350, late: 0, hold: 1800, surprise: 5, guess: .16, forget: .12 },
   expert:  { points: 3, people: 16, crowd: 20, beat: 1150, late: 2, hold: 1300, surprise: 6, guess: .2, forget: .06 },
 };
@@ -324,7 +324,6 @@ function paint() {
     const el = els.get(id);
     el.className = 'place' + (g.event === id ? ' hit' : wants.includes(id) ? ' want' : '');
   }
-  const glow = g.L.glow && g.mode === 'detective' && g.event && !ended ? g.places[g.event] : null; // Easy shows who may have done it
   for (const p of g.people) {
     const el = els.get(p.id), to = `translate(${p.c * 100}%,${p.r * 100}%)`;
     const moved = el.style.transform && el.style.transform !== to;
@@ -338,7 +337,7 @@ function paint() {
     el.beat = g.beat;
     el.style.transform = to;
     el.style.zIndex = g.mode === 'spy' && spy ? 40 : p.r * 2 + 2; // never lose sight of yourself
-    el.className = 'who' + (dancing ? ' turn' + g.beat % 2 : '') + (moved ? ' walk' : '') + (p.mark && !ended ? ' mark' : '') + (glow && !p.cleared && far(p, glow) === 1 ? ' near' : '') + (g.mode === 'spy' && spy && !ended ? ' me' : '')
+    el.className = 'who' + (dancing ? ' turn' + g.beat % 2 : '') + (moved ? ' walk' : '') + (p.mark && !ended ? ' mark' : '') + (g.mode === 'spy' && spy && !ended ? ' me' : '')
       + (ended ? (spy ? ' spy' : ' fade') : p.cleared ? ' fade' : '');
     if (moved) { clearTimeout(el.t); el.t = setTimeout(() => el.classList.remove('walk'), g.L.beat * (smooth ? .96 : .62)); }
     const tag = ended && spy ? T.spy : g.mode === 'spy' && spy ? T.you : p.cleared ? T.innocent : '';

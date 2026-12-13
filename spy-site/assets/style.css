@@ -603,3 +603,28 @@ footer button.got.gold{background:linear-gradient(135deg,#ffe58a,#ffd23f 60%,#ff
 @media(max-width:350px){#links .book b{display:none}}
 @media(max-height:600px) and (orientation:portrait){#panel:has(.got) .way small{display:none}}
 @media(max-height:600px) and (orientation:portrait){#panel:has(.got):has(.opened) :is(.gamelink,.got u){display:none}}
+
+/* ---------- Don Mustachio at the end of a round ---------- */
+#stage>.don{left:6px;right:6px;top:auto;bottom:0;width:auto;height:min(92px,78%);z-index:60;display:flex;align-items:flex-end;gap:12px;pointer-events:none;animation:donpop .45s .25s cubic-bezier(.3,1.5,.6,1) backwards}
+#stage>.don.right{flex-direction:row-reverse}
+.don>div{position:relative;flex:none;height:100%;aspect-ratio:90/92}
+.don svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.don .mascot{transform-origin:50% 100%}
+.don.free .mascot{animation:haha .17s .5s 9 alternate ease-in-out}
+.don:not(.free) .mascot{animation:grr .09s .4s 8 alternate linear}
+#stage>.don.gone{animation:donduck .35s ease-in forwards}
+@keyframes donduck{to{transform:translateY(120%);visibility:hidden}}
+@keyframes donpop{from{transform:translateY(110%)}}
+@keyframes haha{to{transform:translateY(-5px) rotate(-5deg)}}
+@keyframes grr{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+.don q{position:relative;align-self:center;max-width:62%;padding:5px 12px;border:3px solid var(--ink);border-radius:15px;background:#fff;color:var(--ink);font-size:15.5px;font-weight:900;line-height:1.2}
+.don q::after{content:"";position:absolute;left:-9px;bottom:9px;width:11px;height:11px;background:#fff;border:solid var(--ink);border-width:0 0 3px 3px;transform:rotate(45deg)}
+.don.right q::after{left:auto;right:-9px;transform:rotate(225deg)}
+#stage>.don.low{height:94%;gap:11px}.don.low q{padding:3px 9px;font-size:13.5px;max-width:78%;border-width:2.5px}.don.low q::after{width:8px;height:8px;left:-7px;bottom:7px}.don.low.right q::after{left:auto;right:-7px}
+/* his postcard */
+.got.mail i{width:78px;height:54px;overflow:hidden;border-width:4px}
+.got.mail i svg{width:100%;height:100%}
+.got.mail em{font-style:italic}
+@media(max-height:700px){.got.mail i{width:62px;height:42px}}
+@media(prefers-reduced-motion:reduce){#stage>.don,.don .mascot{animation:none!important}#stage>.don.gone{display:none}}
+@media(max-height:600px) and (orientation:portrait){#panel:has(.mail) :is(.gamelink,.got u,.way small){display:none}}

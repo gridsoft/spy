@@ -75,8 +75,11 @@ file next to `api.php`.
 ## Catching the spy
 
 - After every secret job the place flashes red. The spy was right next to it.
-- Every alarm also brings one **clue**, which is always true: whether the spy has a hat, a bag or sunglasses. Somebody in the crowd says it in a bubble that goes away again.
-  Between two alarms people repeat the clues, so a missed one comes back. The bubble avoids hiding suspects (`speaker` in `assets/game.js`).
+- Every alarm also brings one **clue**: whether the spy has a hat, a bag or sunglasses. Somebody in the crowd says it in a bubble that goes away again.
+  Between two alarms people repeat the clues, so a missed one comes back.
+- **Sometimes somebody lies.** A lie is said only once and the truth at least twice, so what you hear twice is true. This is `lies` in `LEVELS` in
+  `app/Crowd.php`: how many of 100 clues come with a lie, 50 on Easy, 70 on Normal and 90 on Expert. In the very first round nobody lies.
+  Everybody is silent while the player points at somebody. The bubble avoids hiding suspects (`speaker` in `assets/game.js`).
   The first clue tells the least and the next ones the most, so most rounds can be solved after two alarms. After three alarms there are no new clues.
 - Tapping people marks them in yellow, to remember who may be the spy. Taps never cost anything, only arrests do.
 - On Easy the people next to the place light up. On Expert the alarm comes 2 steps after the job, so the player has to remember who was there.
@@ -156,6 +159,14 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 - Guests keep their stickers only for this visit, and take them along when they log in or make an account.
 - Stickers are kept in the table `spy_stickers`. A new place in `STAGES` gets its sticker by itself.
 
+## Don Mustachio
+
+- At the end of a round he pops up: he laughs when he is free and grumbles behind bars when he is caught. Every secret job has a small
+  tiptoe sound. The phone makes these sounds itself (`DON` in `assets/music.js`), and they follow the music button.
+- After he got away he sends a postcard from the city, which can be saved or shared.
+- After three catches in one city he remembers the player ("You again?!"). Only the phone counts this.
+- His lines and postcards are `don` in `assets/words.js`. A new city needs one more line in `cards`.
+
 ## Challenge a friend
 
 - After a round as the detective, *Challenge a friend* makes a link for Viber, WhatsApp or any other app. It opens **exactly the same round**:
@@ -180,6 +191,7 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 | `spy-site/app/Mail.php` | The "forgotten password" letter |
 | `spy-site/assets/words.js` | Every text: the funny jobs, the true stories, and the names of the 30 cities |
 | `spy-site/assets/share.js`, `spy-site/share.php` | Sharing results on Instagram and Facebook |
+| `spy-site/assets/don.js` | Don Mustachio at the end of a round, and his postcards |
 | `spy-site/assets/album.js` | The souvenir album |
 | `spy-site/assets/dare.js` | Challenge a friend. The link goes through `share.php` too |
 | `spy-site/assets/intro.js` | The first page: the story as a comic, and "How to play" |

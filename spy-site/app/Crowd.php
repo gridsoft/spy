@@ -7,8 +7,9 @@ declare(strict_types=1);
  * job. The phone only receives these steps a few at a time. It is never told how
  * many jobs there are, or who the spy is, until the round ends.
  *
- * Every alarm brings one clue, which is always true: whether the spy has a hat,
- * a bag or sunglasses. After three alarms there are no new clues.
+ * Every alarm brings one clue: whether the spy has a hat, a bag or sunglasses.
+ * People in the crowd say it, and sometimes one of them lies. A lie is said only
+ * once and the truth at least twice. After three alarms there are no new clues.
  *
  * Every round is different: the places get new spots and the spy gets a new
  * number of jobs. Cities have a surprise once in every round, for a few steps
@@ -21,12 +22,12 @@ class Crowd
     /**
      * beat = length of one step in ms, late = how many steps after the job the alarm comes, rest = steps from an alarm
      * to the next job, cover = people the spy likes to have around, points = for catching the spy, surprise = how many
-     * steps it lasts.
+     * steps it lasts, lies = how many of 100 clues come with a lie.
      */
     const LEVELS = [
-        'relaxed' => ['people' => 12, 'beat' => 1700, 'late' => 0, 'rest' => 4, 'cover' => 2, 'points' => 1, 'surprise' => 4],
-        'normal'  => ['people' => 14, 'beat' => 1350, 'late' => 0, 'rest' => 5, 'cover' => 3, 'points' => 2, 'surprise' => 5],
-        'expert'  => ['people' => 16, 'beat' => 1150, 'late' => 2, 'rest' => 5, 'cover' => 3, 'points' => 3, 'surprise' => 6],
+        'relaxed' => ['people' => 12, 'beat' => 1700, 'late' => 0, 'rest' => 4, 'cover' => 2, 'points' => 1, 'surprise' => 4, 'lies' => 50],
+        'normal'  => ['people' => 14, 'beat' => 1350, 'late' => 0, 'rest' => 5, 'cover' => 3, 'points' => 2, 'surprise' => 5, 'lies' => 70],
+        'expert'  => ['people' => 16, 'beat' => 1150, 'late' => 2, 'rest' => 5, 'cover' => 3, 'points' => 3, 'surprise' => 6, 'lies' => 90],
     ];
 
     /** Must match assets/stages.js. more = extra people, jobs = fewest and most jobs, bonus = extra points, surprise = what happens once in a round. */
@@ -95,7 +96,8 @@ class Crowd
     }
 
     /**
-     * Each step: p = where everybody stands, e = the alarm of this place, c = the clue that comes with it: [sign, has it], s = surprise.
+     * Each step: p = where everybody stands, e = the alarm of this place, c = the true clue that comes with it: [sign, has it],
+     * l = somebody also says the opposite, as the 1st, 2nd or 3rd of three, s = surprise.
      * there = who stood next to each job, jobs = the steps of the jobs,
      * first = the step of the first alarm, last = the step of the escape
      * @return array{spy:int, places:array, exit:string, looks:array, steps:array, there:array, jobs:array, first:int, last:int}
@@ -289,7 +291,7 @@ class Crowd
         }
         $sign = array_search(count($signs) === count(self::SIGNS) ? max($fit) : min($fit), $fit, true);
         $signs = array_values(array_diff($signs, [$sign]));
-        return ['c' => [$sign, self::has($looks[$spy], $sign)]];
+        return ['c' => [$sign, self::has($looks[$spy], $sign)]] + (random_int(1, 100) <= $this->level['lies'] ? ['l' => random_int(1, 3)] : []);
     }
 
     /** The surprises that move people around. The others only change what the phone shows, and then everybody walks on. */

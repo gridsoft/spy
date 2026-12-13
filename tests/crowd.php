@@ -120,6 +120,7 @@ foreach (Crowd::STAGES as $number => $stage) {
             }
             foreach ($round['steps'] as $n => $step) {
                 check('no clue without an alarm', empty($step['c']) || $step['e']);
+                check('a lie only comes with a clue, as one of three', !isset($step['l']) || (!empty($step['c']) && in_array($step['l'], [1, 2, 3], true)));
             }
             check('a perfect memory is enough, also without clues', count($onlyMemory) <= Crowd::SUSPECTS);
             $seconds[] = $round['last'] * $level['beat'] / 1000;

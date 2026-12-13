@@ -2,7 +2,7 @@
 
 Goal: make the game more fun, and give people a reason to come back tomorrow.
 
-**Done:** steps 1, 2, 4 and 5. **Next:** step 3, the mission of the day. Step 0 is partly done.
+**Done:** steps 1, 2, 4, 5 and 6. **Next:** step 3, the mission of the day. Step 0 is partly done.
 
 Steps 1 and 2 made every city different and gave the detective something to do all the time. Step 4 brings new players.
 Step 5 gives people something to collect. Steps 3 and 6 bring players back.
@@ -15,7 +15,7 @@ Step 5 gives people something to collect. Steps 3 and 6 bring players back.
 | 3 | Mission of the day | A reason to come back every day | large | ⬜ **next** |
 | 4 | Challenge a friend | New players for free | medium | ✅ done |
 | 5 | Souvenir album | Something to collect | medium | ✅ done |
-| 6 | Don Mustachio comes alive | More laughs | small | ⬜ |
+| 6 | Don Mustachio comes alive | More laughs | small | ✅ done |
 | 7 | Istanbul, Cairo, Petra | More to discover | large | ⬜ |
 
 After each step: test, push to `main` (GitHub puts it online), and play it for a few days before starting the next step.
@@ -71,7 +71,8 @@ The surprise begins right after an alarm, while the player wants to ask people.
 
 More tourists only made people wait, and asking witnesses (where the spy lied) was a puzzle nobody understood. Now:
 
-- [x] Every alarm brings one true clue: hat, bag or sunglasses. Somebody in the crowd says it in a bubble that comes and goes.
+- [x] Every alarm brings one clue: hat, bag or sunglasses. Somebody in the crowd says it in a bubble that comes and goes.
+- [x] Sometimes a tourist lies. A lie is said once and the truth at least twice: "what you hear twice is true". More lies on harder levels.
 - [x] Tapping people marks them. That gives the player something to do between two alarms.
 - [x] About 10 seconds between alarms instead of 25.
 - [x] The first three rounds explain themselves with one short hint at a time.
@@ -131,12 +132,12 @@ in the nine cities.
 - [x] Album page, opened from the map and the account page
 - [x] Use the stories that are already in `assets/words.js`
 
-## Step 6: Don Mustachio comes alive
+## Step 6: Don Mustachio comes alive (done, 13 December 2026)
 
-- [ ] He laughs when he escapes and grumbles when he is caught. The sounds are made by the phone, like the music
-- [ ] A small sound when he does a secret job
-- [ ] When he escapes he sends a cheeky postcard: "Greetings from Paris. You are too slow!" It can be shared
-- [ ] He remembers: "You again?!" after three catches in one city
+- [x] He laughs when he escapes and grumbles when he is caught. The sounds are made by the phone, like the music
+- [x] A small sound when he does a secret job
+- [x] When he escapes he sends a cheeky postcard: "Greetings from Paris. You are too slow!" It can be shared
+- [x] He remembers: "You again?!" after three catches in one city
 
 All sounds follow the music button.
 

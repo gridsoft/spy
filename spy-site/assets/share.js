@@ -119,6 +119,34 @@ const Share = (() => {
     return canvas;
   }
 
+  /** The postcard he sends after he got away. */
+  async function card({ stage, headline, text }) {
+    const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), t = tools(c), W = canvas.width = 1200, H = canvas.height = 860;
+    const { S, scene, villain } = await prepare(stage), ride = await image(`<svg viewBox="0 0 60 80">${ART[S.exit]}</svg>`, 150, 200);
+    c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+    c.lineWidth = 12; c.strokeStyle = INK; c.strokeRect(6, 6, W - 12, H - 12);
+    c.fillStyle = S.sky; c.fillRect(36, 36, W - 72, 470);
+    c.drawImage(scene, 36, 36, W - 72, 470);
+    c.lineWidth = 8; c.strokeRect(36, 36, W - 72, 470);
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    t.title(headline.toUpperCase(), W / 2, 150, 112, 1040);
+    // a stamp with the way he got away, and a postmark
+    c.save(); c.translate(1035, 640); c.rotate(.05);
+    c.fillStyle = INK; c.fillRect(-98, -118, 196, 236); c.fillStyle = SUN; c.fillRect(-90, -110, 180, 220); c.fillStyle = '#fff'; c.fillRect(-78, -98, 156, 196); c.fillStyle = S.sky; c.fillRect(-70, -90, 140, 180);
+    c.drawImage(ride, -62, -84, 124, 165); c.restore();
+    c.save(); c.translate(925, 590); c.rotate(-.2); c.globalAlpha = .55; c.strokeStyle = '#b3261e'; c.lineWidth = 6;
+    for (const r of [72, 52]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); }
+    c.fillStyle = '#b3261e'; t.fit(T.don.stamp, 24, 92); c.fillText(T.don.stamp, 0, 8); c.restore();
+    t.villain(villain, 190, 560, 140, false);
+    c.textAlign = 'left'; c.fillStyle = INK;
+    const a = t.lines(text, 44, 480, 4, 700), all = a.out.length * a.size * 1.22;
+    let line = 640 - all / 2;
+    t.font(a.size, 700); for (const l of a.out) { line += a.size * 1.22; c.fillText(l, 362, line - a.size * .3); }
+    t.font(38); c.fillStyle = '#b3261e'; c.fillText(T.don.name, 362, line + 50);
+    c.textAlign = 'right'; t.fit(shown, 32, 480); c.fillStyle = '#0b5f5b'; c.fillText(shown, W - 48, H - 34);
+    return canvas;
+  }
+
   /** The wide picture for Facebook, without words. tests/share-pictures.js saves these as files. */
   async function wide(stage, stars) {
     const canvas = document.createElement('canvas'), c = canvas.getContext('2d'), t = tools(c), W = canvas.width = 1200, H = canvas.height = 630;
@@ -175,8 +203,8 @@ const Share = (() => {
     };
   }
 
-  function open() {
-    const r = result(), page = openSheet(T.share), sheet = page.parentNode;
+  function open(r = result(), draw = tall, title = T.share) {
+    const page = openSheet(title), sheet = page.parentNode;
     sheet.classList.add('sharing');
     const frame = add('div', `<p>${T.loading}</p>`, page);
     frame.className = 'preview';
@@ -210,7 +238,7 @@ const Share = (() => {
     foot.className = 'foot';
     foot.append(insta, face, ...(other ? [other] : []), keepIt);
     insta.disabled = keepIt.disabled = true;
-    tall(r).then((canvas) => canvas.toBlob((blob) => {
+    draw(r).then((canvas) => canvas.toBlob((blob) => {
       if (!blob || !sheet.isConnected) return;
       file = new File([blob], 'spy.jpg', { type: 'image/jpeg' });
       const img = new Image();
@@ -223,8 +251,10 @@ const Share = (() => {
   }
 
   return {
-    wide, tall, result, shown, home, athome, copy, visit,
+    wide, tall, card, result, shown, home, athome, copy, visit,
+    /** The postcard of a city, large, with the same buttons. */
+    postcard(n) { open({ ...result(), headline: T.don.greetings(T.cities[n - 1][0]), text: T.don.cards[n - 1] }, card, T.don.card); },
     /** The button for the result screen. */
-    button() { const b = btn('', 'line share', open); b.innerHTML = `<span>${T.share}</span>${ICONS.instagram}${ICONS.facebook}`; return b; },
+    button() { const b = btn('', 'line share', () => open()); b.innerHTML = `<span>${T.share}</span>${ICONS.instagram}${ICONS.facebook}`; return b; },
   };
 })();

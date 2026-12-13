@@ -148,7 +148,7 @@ const Dare = (() => {
   function end(text) {
     const d = g.dare, mine = { stars: g.over === 'caught' ? g.stars : 0, sec: g.sec || 0 }, best = compare(mine, d);
     remember('dares', [d.id, mine.stars, mine.sec]);
-    if (mine.stars) Music.win(mine.stars);
+    if (mine.stars) Music.win(mine.stars, .75);
     panel.replaceChildren();
     add('h2', '', panel).textContent = best > 0 ? T.dare.won : best < 0 ? T.dare.lost(friend(d)) : T.dare.draw;
     versus(d, mine, panel);

@@ -148,7 +148,7 @@ const WORDS = {
       goal: 'Фати го, освојувај ѕвезди и следи го од град до град!',
       rules: [
         ['Гледај ја толпата.', 'Кога Дон Мустаќо ќе заврши тајна задача, местото светнува црвено.'],
-        ['Барај кој е до местото.', 'Еден од нив е! Луѓето ти кажуваат и знак: капа, торба или очила.'],
+        ['Барај кој е до местото.', 'Еден од нив е! Луѓето кажуваат знаци, но некој лаже. Што ќе слушнеш двапати, тоа е точно.'],
         ['Уапси го!', 'Допри ги сомнителните за да ги запомниш. Кој е пак тука и ги има знаците? Имаш 2 апсења.'],
         ['Собирај ѕвезди.', 'Фати го, од прво апсење и по најмногу 2 задачи: 3 ѕвезди! Средно ×2, Тешко ×3. Тие отвораат градови.'],
         ['Или биди шпион.', 'Играј како Дон Мустаќо: заврши ги тајните задачи и не дај да те фатат!'],
@@ -170,7 +170,7 @@ const WORDS = {
     ],
     jobCount: ([a, b]) => `Тајни задачи: ${a === b ? a : a + ' до ' + b}.`, soon: 'Сè уште е заклучено. Наскоро!', locked: 'заклучено', next: 'Следен град', map: 'Мапа',
     late: 'Алармот доцни! Тој веќе тргна.', left: (n) => `уште ${n}`,
-    coach: { one: 'Еден до ова место е шпионот!', mark: 'Допри ги сомнителните!', again: 'Кој пак е тука?', arrest: 'Знаеш кој е? Уапси го!' }, // the first three rounds
+    coach: { one: 'Еден до ова место е шпионот!', mark: 'Допри ги сомнителните!', again: 'Кој пак е тука?', arrest: 'Знаеш кој е? Уапси го!', lie: 'Некој лаже! Двапати = точно!' }, // the first three rounds
     says: { hat: ['Шпионот нема капа!', 'Шпионот има капа!'], bag: ['Шпионот нема торба!', 'Шпионот има торба!'], glasses: ['Шпионот нема очила!', 'Шпионот има очила!'] }, // somebody in the crowd says it
     board: 'Ранг-листа', freeSpot: 'Слободно место!', login: 'Најави се', logout: 'Одјави се', register: 'Направи сметка', account: 'Твојата сметка', close: 'Затвори', music: 'Музика',
     name: 'Име', password: 'Лозинка', showPassword: 'Покажи ја лозинката', hidePassword: 'Скриј ја лозинката',
@@ -190,6 +190,14 @@ const WORDS = {
     guest: 'Најави се за да ги зачуваш ѕвездите и поените.', loading: 'Се вчитува…',
     remove: 'Избриши ја сметката', removeNote: 'Името, лозинката, е-поштата и резултатите ќе бидат избришани засекогаш. Внеси ја лозинката за да потврдиш.',
     waitJob: 'Чекај ја првата задача', checking: 'Се проверува…', net: 'Нема врска. Се обидуваме повторно…',
+    don: {
+      name: 'Дон Мустаќо', hello: 'Пак ти?!', card: 'Разгледница', stamp: 'ШПИОН', greetings: (city) => `Поздрав од ${city}!`,
+      caught: ['Како ме препозна?!', 'Мустаќите ме издадоа!', 'Ова не е крај!', 'Само сакав сладолед!', 'Ќе се жалам на туризмот!'],
+      again: (city, n) => ['Пак ти?!', 'Пак ти?! Ме следиш ли?', `Пак ти?! Веќе ${n} пати!`, `Пак ти?! ${city} не ми е среќа!`],
+      escaped: ['Хаха! Чао-чао!', 'Хаха! Којзнае каде сум!', 'Хаха! Прочитај ја разгледницата!'], free: ['Хаха! Тоа не бев јас!', 'Хаха! Јас стоев веднаш до тебе!'], late: ['Мојот план! Немаше време!'],
+      cards: ['Сладоледот е одличен. А ти? Уште ме бараш кај Колосеумот?', 'Отпловив со гондола. Ти мавтав, ама имаше магла!', 'Јадам кроасан со поглед на Ајфеловата кула. Од твојата чинија!', 'Пијам чај точно во пет. А ти пак доцниш!', 'Побегнав со велосипед. Без сопирачки и без збогум!',
+        'Летам со балон. Од горе изгледаш како мравка!', 'Се возам со трамвај, без билет. Не кажувај никому!', 'Торта, кочија и валцер. Ми недостигаш. Се шегувам!', 'Од фериботот ти пратив бакнеж. Го фати ли барем него?'],
+    },
     album: {
       name: 'Албум', fresh: (n) => (n === 1 ? 'Нова налепница!' : `${n} нови налепници!`), full: (city) => `${city}: полн албум!`, done: 'Полн!', total: (n, all) => `${n} од ${all}`,
       tap: 'Допри налепница за да ја прочиташ вистинската приказна.', how: 'Фати го шпионот! За секое место каде што направил беља добиваш налепница.',
@@ -264,7 +272,7 @@ const WORDS = {
     ],
     detectiveRules: ([a, b], late) => [
       'Кога некое место светнува црвено, шпионот е <b>веднаш до него!</b>' + (late ? ' Тука алармот малку доцни, па памети кој беше таму.' : ''),
-      'Читај што велат луѓето! Тие ти кажуваат <b>знак</b>: капа, торба или очила.',
+      'Луѓето кажуваат <b>знаци</b>: капа, торба или очила. Но некој лаже! Што ќе слушнеш <b>двапати</b>, тоа е точно.',
       `Уапси го пред да избега! Има ${a === b ? a : `${a} до ${b}`} задачи, а ти <b>2 апсења</b>. Ако избега, губиш поени.`,
     ],
     surprises: { // detective and spy: on the banner when it begins. warn and help: on the mission page before the round.
@@ -431,7 +439,7 @@ const WORDS = {
       goal: 'Catch him, win stars and follow him from city to city!',
       rules: [
         ['Watch the crowd.', 'When Don Mustachio does a secret job, the place flashes red.'],
-        ['See who is next to it.', 'One of them is the spy! People also tell you a sign: a hat, a bag or sunglasses.'],
+        ['See who is next to it.', 'One of them is the spy! People tell you signs, but some lie. What you hear twice is true.'],
         ['Arrest him!', 'Tap people to remember them. Who is there again and has the signs? You have 2 arrests.'],
         ['Collect stars.', 'Catch him, with the first arrest and after 2 jobs at most: 3 stars! Normal ×2, Expert ×3. They open cities.'],
         ['Or be the spy.', 'Play as Don Mustachio: do the secret jobs and do not get caught!'],
@@ -453,7 +461,7 @@ const WORDS = {
     ],
     jobCount: ([a, b]) => `Secret jobs: ${a === b ? a : a + ' to ' + b}.`, soon: 'Still locked. Coming soon!', locked: 'locked', next: 'Next city', map: 'Map',
     late: 'Late alarm! He walked on.', left: (n) => `${n} left`,
-    coach: { one: 'One next to it is the spy!', mark: 'Tap whoever may be the spy!', again: 'Who is here again?', arrest: 'Got him? Arrest him!' }, // the first three rounds
+    coach: { one: 'One next to it is the spy!', mark: 'Tap whoever may be the spy!', again: 'Who is here again?', arrest: 'Got him? Arrest him!', lie: 'Someone lies! Twice = true!' }, // the first three rounds
     says: { hat: ['The spy has no hat!', 'The spy has a hat!'], bag: ['The spy has no bag!', 'The spy has a bag!'], glasses: ['The spy has no sunglasses!', 'The spy has sunglasses!'] }, // somebody in the crowd says it
     board: 'Scoreboard', freeSpot: 'Free spot!', login: 'Log in', logout: 'Log out', register: 'Create account', account: 'Your account', close: 'Close', music: 'Music',
     name: 'Name', password: 'Password', showPassword: 'Show password', hidePassword: 'Hide password',
@@ -476,6 +484,14 @@ const WORDS = {
     guest: 'Log in to keep your stars and points.', loading: 'Loading…',
     remove: 'Delete account', removeNote: 'Your name, password, email and results will be deleted for good. Type your password to confirm.',
     waitJob: 'Wait for the first job', checking: 'Checking…', net: 'No connection. Trying again…',
+    don: {
+      name: 'Don Mustachio', hello: 'You again?!', card: 'Postcard', stamp: 'SPY', greetings: (city) => `Greetings from ${city}!`,
+      caught: ['How did you know?!', 'My moustache gave me away!', 'This is not the end!', 'I only wanted ice cream!', 'I will complain to the tourist office!'],
+      again: (city, n) => ['You again?!', 'You again?! Are you following me?', `You again?! That is ${n} times!`, `You again?! ${city} is bad luck!`],
+      escaped: ['Haha! Bye-bye!', 'Haha! Guess where I am!', 'Haha! Read my postcard!'], free: ['Haha! That was not me!', 'Haha! I stood right next to you!'], late: ['My plan! I ran out of time!'],
+      cards: ['The ice cream is great. And you? Still looking for me at the Colosseum?', 'I sailed away in a gondola. I waved, but it was foggy!', 'I am eating a croissant with a view of the Eiffel Tower. From your plate!', 'I am having tea at five sharp. And you are late again!', 'I left by bicycle. No brakes and no goodbye!',
+        'I am flying in a balloon. You look like an ant from up here!', 'I am riding a tram without a ticket. Do not tell anyone!', 'Cake, a carriage and a waltz. I miss you. Just kidding!', 'I blew you a kiss from the ferry. Did you at least catch that?'],
+    },
     album: {
       name: 'Album', fresh: (n) => (n === 1 ? 'New sticker!' : `${n} new stickers!`), full: (city) => `${city}: album full!`, done: 'Full!', total: (n, all) => `${n} of ${all}`,
       tap: 'Tap a sticker to read its true story.', how: 'Catch the spy! You get a sticker for every place where he did a secret job.',
@@ -549,7 +565,7 @@ const WORDS = {
     ],
     detectiveRules: ([a, b], late) => [
       'When a place flashes red, the spy is <b>right next to it!</b>' + (late ? ' Here the alarm is a little late, so remember who was there.' : ''),
-      'Read what people say! They tell you a <b>sign</b>: a hat, a bag or sunglasses.',
+      'People tell you <b>signs</b>: a hat, a bag or sunglasses. But some lie! What you hear <b>twice</b> is true.',
       `Arrest him before he escapes! He has ${a === b ? a : `${a} to ${b}`} jobs, and you have <b>2 arrests</b>. If he gets away, you lose points.`,
     ],
     surprises: {

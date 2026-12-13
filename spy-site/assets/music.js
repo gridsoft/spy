@@ -254,6 +254,65 @@ const Music = (() => {
     [88, 91, 96].slice(0, stars).forEach((key, i) => { note('sine', key, 1.1 + i * .17, .7, .16, 9000); note('sine', key + 12, 1.1 + i * .17, .3, .05, 12000); });
   }
 
+  /** A voice without words: a buzz and some breath, through the shape of a mouth. mouth = [tone, loudness] of its hollows. */
+  function voice(c, out, t, { from, length, keys: [high, low], mouth, loud, breath = 0, shake = 0 }) {
+    const start = t + from, end = start + length, buzz = c.createOscillator(), open = c.createGain(), air = c.createBufferSource(), puff = c.createGain();
+    buzz.type = 'sawtooth';
+    buzz.frequency.setValueAtTime(hz(high), start);
+    buzz.frequency.exponentialRampToValueAtTime(hz(low), end);
+    open.gain.setValueAtTime(0, start);
+    open.gain.linearRampToValueAtTime(loud, start + .025);
+    open.gain.setValueAtTime(loud, Math.max(start + .03, end - .07));
+    open.gain.linearRampToValueAtTime(0, end);
+    const hiss = c.createBuffer(1, Math.ceil(c.sampleRate * .12), c.sampleRate), d = hiss.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    air.buffer = hiss;
+    puff.gain.value = breath;
+    for (const [tone, strength] of mouth) {
+      const hollow = c.createBiquadFilter(), g = c.createGain();
+      hollow.type = 'bandpass';
+      hollow.frequency.value = tone;
+      hollow.Q.value = 5;
+      g.gain.value = strength;
+      open.connect(hollow);
+      puff.connect(hollow);
+      hollow.connect(g).connect(out);
+    }
+    if (shake) { // an angry rattle
+      const rattle = c.createOscillator(), depth = c.createGain();
+      rattle.frequency.value = shake;
+      depth.gain.value = loud * .6;
+      rattle.connect(depth).connect(open.gain);
+      rattle.start(start + .03);
+      rattle.stop(end - .07);
+    }
+    buzz.connect(open);
+    air.connect(puff);
+    buzz.start(start); buzz.stop(end + .02);
+    air.start(Math.max(t, start - .05));
+  }
+  const AH = [[700, 1.6], [1120, 1], [2500, .4]], MM = [[260, 1.8], [900, .3], [2200, .08]], OO = [[420, 1.5], [820, .6], [2300, .12]];
+  /** Don Mustachio. The numbers are seconds and piano keys. */
+  const DON = {
+    /** Ha-ha-ha-ha-haaa! */
+    laugh(c, out, t) {
+      [[.05, .13, 55, 52], [.25, .13, 54, 51], [.44, .13, 52, 49], [.62, .13, 51, 48], [.82, .55, 52, 41]].forEach(([from, length, ...keys]) =>
+        voice(c, out, t, { from, length, keys, mouth: AH, loud: 1.05, breath: .8 }));
+    },
+    /** Hmmm-grrr! */
+    grumble(c, out, t) {
+      voice(c, out, t, { from: .04, length: .26, keys: [45, 47], mouth: MM, loud: .7, breath: .25 });
+      voice(c, out, t, { from: .31, length: .4, keys: [42, 36], mouth: OO, loud: .6, breath: .2, shake: 21 });
+    },
+    /** On tiptoe: another secret job is done. */
+    sneak(c, out, t) {
+      for (const [from, key] of [[0, 57], [.15, 60], [.3, 63], [.5, 62]]) {
+        notes(c, out, t)('triangle', key, from, .12, .17, 2600);
+        notes(c, out, t)('sine', key - 12, from, .14, .11, 900);
+      }
+    },
+  };
+
   const ICON = (playing) => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path d="${playing ? 'M15 8.5q3 3.5 0 7M17.5 6q5 6 0 12' : 'M15.5 9.5l5 5M20.5 9.5l-5 5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
   function label(b) {
     b.innerHTML = ICON(on);
@@ -298,7 +357,7 @@ const Music = (() => {
   return {
     compose,
     mood(n) { stageMood = MOODS[n]; tune(); },
-    fanfare, danube, small: SMALL,
+    fanfare, danube, small: SMALL, voices: DON,
     /** The sound of a surprise in the city. */
     surprise(kind, seconds) {
       if (!on || !ctx || ctx.state !== 'running') return;
@@ -329,10 +388,22 @@ const Music = (() => {
       }
       tune();
     },
-    /** For a won round. Silent when the music is switched off. */
-    win(stars) {
+    /** 'laugh', 'grumble' or 'sneak'. Silent when the music is switched off. */
+    don(what) {
       if (!on || !ctx || ctx.state !== 'running') return;
-      const t = ctx.currentTime + .03;
+      const loud = ctx.createGain();
+      loud.gain.value = .8;
+      loud.connect(ctx.destination);
+      DON[what](ctx, loud, ctx.currentTime + .03);
+      if (what !== 'laugh') return;
+      volume.gain.cancelScheduledValues(ctx.currentTime);
+      volume.gain.setTargetAtTime(VOLUME * .35, ctx.currentTime, .05); // the music listens
+      volume.gain.setTargetAtTime(VOLUME, ctx.currentTime + 1.5, .5);
+    },
+    /** For a won round, a moment later. Silent when the music is switched off. */
+    win(stars, later = 0) {
+      if (!on || !ctx || ctx.state !== 'running') return;
+      const t = ctx.currentTime + .03 + later;
       volume.gain.cancelScheduledValues(t);
       volume.gain.setTargetAtTime(VOLUME * .25, t, .06); // the music steps back for a moment
       volume.gain.setTargetAtTime(VOLUME, t + 2.1, .5);

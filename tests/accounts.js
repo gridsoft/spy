@@ -21,6 +21,7 @@ function browser() {
 }
 
 /** Watches a round like an honest player would, and returns who was at every job so far. */
+const LATE = { relaxed: 0, normal: 2, expert: 3 }; // steps between a job and its alarm, as in app/Crowd.php
 async function watch(ask, level, jobsWanted, stage = 1) {
   const round = await ask('start', { level, stage });
   if (round.error) throw new Error(round.error);
@@ -30,7 +31,7 @@ async function watch(ask, level, jobsWanted, stage = 1) {
     for (; n < steps.length; n++) {
       if (!steps[n].e) continue;
       const [r, c] = round.places[steps[n].e];
-      suspects = suspects.filter((i) => Math.max(Math.abs(steps[n].p[i][0] - r), Math.abs(steps[n].p[i][1] - c)) === 1);
+      suspects = suspects.filter((i) => Math.max(Math.abs(steps[n - LATE[level]].p[i][0] - r), Math.abs(steps[n - LATE[level]].p[i][1] - c)) === 1);
       if (++jobs === jobsWanted) return { id: round.round, step: n, suspects, steps, round };
     }
     const more = await ask('more', { round: round.round, have: steps.length });
@@ -62,7 +63,7 @@ async function watch(ask, level, jobsWanted, stage = 1) {
 
   // The answer to "start" must not help a cheater
   const start = await a('start', { level: 'expert', stage: 1 });
-  check('start keeps the spy secret', Object.keys(start).sort().join() === 'arrests,places,round,steps' && !/spy|last|first|jobs/.test(a.last));
+  check('start keeps the spy secret', Object.keys(start).sort().join() === 'arrests,looks,me,places,round,steps' && !/spy|last|first|jobs|there|signs/.test(a.last));
   check('the next city is locked at first', (await a('start', { level: 'relaxed', stage: 2 })).error === 'locked');
   check('a city that is not built yet', (await guest('start', { level: 'expert', stage: 31 })).error === 'server');
   check('only a few steps are sent', start.steps.length === 6);
@@ -77,6 +78,18 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('starting again closed the old round', (await a('more', { round: start.round, have: 6 })).error === 'roundOver');
   check('no arrest at a step not shown yet', (await a('arrest', { round: ra.id, person: ra.suspects[0], step: 999 })).error === 'roundOver');
   check('no such person', (await a('arrest', { round: ra.id, person: 99, step: ra.step })).error === 'roundOver');
+
+  // Asking people
+  const q = (ask, round, person, step = round.step) => ask('ask', { round: round.id, person, step });
+  const away = ra.steps[0].p.map((_, i) => i).filter((i) => !ra.suspects.includes(i));
+  check('no questions about a step not shown yet', (await q(a, ra, 0, 999)).error === 'roundOver');
+  check('no questions before the first job', (await q(a, ra, 0, 1)).error === 'roundOver');
+  check('nobody else can ask in my round', (await q(b, ra, 0)).error === 'roundOver' && (await q(guest, ra, 0)).error === 'roundOver');
+  const s1 = await q(a, ra, ra.suspects[0]), again1 = await q(a, ra, ra.suspects[0]);
+  check('a witness says one thing', ['hat', 'bag', 'glasses'].includes(s1.saw) && typeof s1.had === 'boolean' && s1.left === 1 && Object.keys(s1).sort().join() === 'had,left,saw', s1);
+  check('the same person says the same, and it costs nothing', JSON.stringify(again1) === JSON.stringify(s1), again1);
+  const others = await Promise.all(away.slice(0, 5).map((i) => q(a, ra, i)));
+  check('only two people after every job, also with five taps at once', others.filter((x) => !x.error).length === 1 && others.filter((x) => x.error === 'asked').length === 4, others);
 
   // Catch the spy, with the same tap sent 6 times at once
   const beforeA = (await a('me')).me;
@@ -105,8 +118,27 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('first wrong arrest', w1.right === false && w1.left === 1 && w1.spy === null, w1);
   const w2 = await b('arrest', { round: rb.id, person: wrong[1], step: rb.step });
   check('second one ends the round', w2.left === 0 && typeof w2.spy === 'number', w2);
+  check('no questions after the end', (await q(b, rb, 0)).error === 'roundOver');
   check('nothing after the end', (await b('arrest', { round: rb.id, person: w2.spy, step: rb.step })).error === 'roundOver');
-  check('no point for a loss', (await b('me')).me.points === 0);
+  check('nobody goes below 0', w2.lost === 0 && (await b('me')).me.points === 0, w2);
+
+  // Losing costs points: 3 on Expert in the first city
+  if (right) {
+    const two = await watch(a, 'expert', 1), strangers = two.steps[0].p.map((_, i) => i).filter((i) => !two.suspects.includes(i));
+    await a('arrest', { round: two.id, person: strangers[0], step: two.step });
+    const gone = await a('arrest', { round: two.id, person: strangers[1], step: two.step });
+    if (!gone.me) console.log('gone', gone);
+    check('a lost round costs points', gone.lost === 3 && gone.me.points === afterA.points - 3, gone);
+    const early = await a('start', { level: 'expert', stage: 1 }), out = await a('quit', { round: early.round });
+    check('leaving before the first alarm is free', out.lost === 0 && out.me.points === gone.me.points, out);
+    const three = await watch(a, 'relaxed', 1);
+    await wait(14000); // the steps come early, the alarm counts from when a phone shows it
+    check('nobody else can end my round', (await b('quit', { round: three.id })).error === 'roundOver');
+    const next = await a('start', { level: 'relaxed', stage: 1 });
+    check('a round left in the middle is a lost one', next.me.points === Math.max(0, gone.me.points - 1), next.me);
+    check('and it costs only once', (await a('quit', { round: three.id })).error === 'roundOver' && (await a('me')).me.points === next.me.points);
+    worth = next.me.points;
+  }
 
   const g1 = await guest('arrest', { round: rg.id, person: rg.suspects[0], step: rg.step });
   check('guests can play', typeof g1.right === 'boolean' && g1.me === null, g1);

@@ -427,18 +427,23 @@ class Server
             }
         }
         $this->limit('start', 600, 3600);
-        $this->run('DELETE FROM spy_rounds WHERE started_ms < ?', [self::ms() - 3600000]);
         if ($user) {
-            // One round at a time. It counts as played from the start, so quitting does not hide a loss.
-            $this->run('UPDATE spy_rounds SET open = 0 WHERE user_id = ?', [$user['id']]);
+            // One round at a time. It counts as played from the start, and one left in the middle is a lost one.
+            foreach ($this->run('SELECT id FROM spy_rounds WHERE user_id = ? AND open = 1', [$user['id']])->fetchAll() as $left) {
+                try {
+                    $this->quit($user, $left['id']);
+                } catch (PlayerError $e) { // just ended by another tap
+                }
+            }
             $this->run('UPDATE spy_users SET played = played + 1 WHERE id = ?', [$user['id']]);
         }
+        $this->run('DELETE FROM spy_rounds WHERE started_ms < ?', [self::ms() - 3600000]);
         $plan = Crowd::round($level, $stage);
         $id = bin2hex(random_bytes(16));
         $sent = self::CHUNK + 1;
         $this->run('INSERT INTO spy_rounds (id, user_id, beat, points, plan, sent, arrests, started_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [$id, $user['id'] ?? null, Crowd::LEVELS[$level]['beat'], Crowd::points($level, $stage), json_encode($plan + ['stage' => $stage, 'level' => $level]), $sent, self::ARRESTS, self::ms()]);
-        return ['round' => $id, 'arrests' => self::ARRESTS, 'places' => $plan['places'], 'steps' => array_slice($plan['steps'], 0, $sent)];
+        return ['round' => $id, 'arrests' => self::ARRESTS, 'places' => $plan['places'], 'looks' => $plan['looks'], 'steps' => array_slice($plan['steps'], 0, $sent)];
     }
 
     /** The round, locked until the surrounding transaction ends, so a double tap cannot count twice. */
@@ -497,7 +502,54 @@ class Server
                 throw new PlayerError('roundOver');
             }
             $this->run('UPDATE spy_rounds SET open = 0 WHERE id = ?', [$id]);
-            return ['spy' => $round['plan']['spy']];
+            return ['spy' => $round['plan']['spy'], 'lost' => $this->lose($round)];
+        });
+    }
+
+    /** The player leaves in the middle. Before the first alarm that is free, after it the round is lost. */
+    public function quit(?array $user, string $id): array
+    {
+        return $this->locked(function () use ($user, $id) {
+            $round = $this->round($id, $user);
+            $this->run('UPDATE spy_rounds SET open = 0 WHERE id = ?', [$id]);
+            $began = self::ms() > $round['started_ms'] + $round['plan']['first'] * $round['beat'];
+            return ['lost' => $began ? $this->lose($round) : 0];
+        });
+    }
+
+    /** A lost round costs as many points as a catch brings (without the double for the first arrest), but nobody goes below 0. */
+    private function lose(array $round): int
+    {
+        if (!$round['user_id']) {
+            return 0;
+        }
+        $has = (int)$this->run('SELECT points FROM spy_users WHERE id = ? FOR UPDATE', [$round['user_id']])->fetchColumn();
+        $lost = min($has, (int)$round['points']);
+        $this->run('UPDATE spy_users SET points = points - ? WHERE id = ?', [$lost, $round['user_id']]);
+        return $lost;
+    }
+
+    /** What somebody saw at the last job the player knows about. Asking the same person again gives the same answer. */
+    public function ask(?array $user, string $id, int $person, int $step): array
+    {
+        return $this->locked(function () use ($user, $id, $person, $step) {
+            $round = $this->round($id, $user);
+            $plan = $round['plan'];
+            $fresh = $step < $round['sent'] && $step >= $round['sent'] - 2 * self::CHUNK;
+            if (!$fresh || $step < $plan['first'] || $step >= $plan['last'] || !isset($plan['there'], $plan['looks'][$person])) {
+                throw new PlayerError('roundOver');
+            }
+            $job = count(array_filter(array_column(array_slice($plan['steps'], 0, $step + 1), 'e'))) - 1;
+            $asked = $plan['asked'][$job] ?? [];
+            if (!in_array($person, $asked, true)) {
+                if (count($asked) >= Crowd::QUESTIONS) {
+                    throw new PlayerError('asked');
+                }
+                $asked[] = $person;
+                $plan['asked'][$job] = $asked;
+                $this->run('UPDATE spy_rounds SET plan = ? WHERE id = ?', [json_encode($plan), $id]);
+            }
+            return Crowd::answer($plan, $job, $person) + ['left' => Crowd::QUESTIONS - count($asked)];
         });
     }
 
@@ -521,7 +573,7 @@ class Server
                 $this->run('UPDATE spy_users SET points = points + ?, caught = caught + 1, caught_at = ? WHERE id = ?',
                     [$points, time(), $user['id']]);
             }
-            $answer = ['right' => $right, 'left' => $left, 'points' => $points, 'firstTry' => $right && $firstTry, 'spy' => $over ? $plan['spy'] : null];
+            $answer = ['right' => $right, 'left' => $left, 'points' => $points, 'firstTry' => $right && $firstTry, 'spy' => $over ? $plan['spy'] : null, 'lost' => $over && !$right ? $this->lose($round) : 0];
             if ($right) {
                 // One star for the spy, one for the first arrest and one for being quick. Double on Normal, three times on Expert.
                 $jobs = count(array_filter(array_column(array_slice($plan['steps'], 0, $step + 1), 'e')));

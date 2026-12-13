@@ -195,14 +195,16 @@ const Music = (() => {
 
   /** The Blue Danube by Johann Strauss (1867), as long as the dance on the stage. */
   function danube(c, out, t, seconds) {
-    const note = notes(c, out, t), beat = seconds / 27;
-    for (const [from, key, length = 1] of [[0, 72], [1, 72], [2, 76], [3, 79], [4, 79, 2], [6, 91], [7, 91], [9, 88], [10, 88], [12, 72], [13, 72], [14, 76], [15, 79], [16, 79, 2], [18, 91], [19, 91], [21, 89], [22, 89], [24, 83], [25, 84, 2]]) {
+    const short = seconds < 7.5, note = notes(c, out, t), beat = seconds / (short ? 16 : 27); // a short dance gets only the first line
+    const end = short ? 13 : 25;
+    for (const [from, key, length = 1] of [[0, 72], [1, 72], [2, 76], [3, 79], [4, 79, 2], [6, 91], [7, 91], [9, 88], [10, 88], ...(short ? [[12, 83], [13, 84, 2]] : [[12, 72], [13, 72], [14, 76], [15, 79], [16, 79, 2], [18, 91], [19, 91], [21, 89], [22, 89], [24, 83], [25, 84, 2]])]) {
       note('triangle', key, from * beat, length * beat * .9, .34, 5000);
       note('sawtooth', key, from * beat, length * beat * .9, .07, 2600);
     }
     for (const [from, bass, chord] of [[1, 48, [64, 67]], [4, 43, [64, 67]], [7, 48, [64, 67]], [10, 43, [64, 67]], [13, 48, [64, 67]], [16, 43, [65, 71]], [19, 47, [65, 67]], [22, 43, [65, 71]], [25, 48, [64, 67]]]) {
+      if (from > end) break;
       note('triangle', bass, from * beat, beat, .4, 900);
-      if (from < 25) for (const later of [1, 2]) for (const key of chord) note('triangle', key, (from + later) * beat, beat * .45, .14, 2400);
+      if (from < end) for (const later of [1, 2]) for (const key of chord) note('triangle', key, (from + later) * beat, beat * .45, .14, 2400);
     }
   }
 
@@ -211,6 +213,34 @@ const Music = (() => {
     const note = notes(c, out, t);
     for (const [from, length] of [[.2, 1], [1.9, 1.5]]) for (const [key, level] of [[41, .3], [41.12, .3], [48, .12]]) note('sawtooth', key, from, length, level, 420);
   }
+
+  const SMALL = {
+    fog: foghorn,
+    /** The electricity goes off. */
+    lights: (c, out, t) => [67, 62, 57, 51, 44, 36].forEach((key, i) => notes(c, out, t)('sawtooth', key, i * .13, .16, .22, 1500)),
+    /** Bicycle bells, some near and some far. */
+    bikes(c, out, t, seconds) {
+      for (let from = 0, i = 0; from < seconds - .5; from += .95, i++) for (const at of [0, .13]) for (const key of [100, 107]) notes(c, out, t)('sine', key + (i % 3) * 2, from + at, .22, i % 2 ? .1 : .2, 12000);
+    },
+    /** A clock that ticks faster and faster, downwards. */
+    backwards(c, out, t, seconds) {
+      for (let from = 0, i = 0; from < seconds - .2; from += .25, i++) {
+        notes(c, out, t)('square', i % 2 ? 91 : 96, from, .03, .1, 5000);
+        notes(c, out, t)('triangle', 84 - (i * 2) % 24, from, .18, .16, 3000);
+      }
+    },
+    /** Heavy steps. */
+    golem(c, out, t, seconds) {
+      for (let from = .1, i = 0; from < seconds - .4; from += .8, i++) {
+        notes(c, out, t)('sine', i % 2 ? 31 : 33, from, .3, .42, 400);
+        notes(c, out, t)('sawtooth', 28, from, .12, .12, 300);
+      }
+    },
+    /** Crickets in the heat. */
+    hats(c, out, t, seconds) {
+      for (let from = 0; from < seconds - .4; from += .62) for (let k = 0; k < 5; k++) notes(c, out, t)('triangle', 110 + (k % 2), from + k * .065, .04, .22, 14000);
+    },
+  };
 
   /** A short fanfare in the key of the music, and one bell for every star. */
   function fanfare(c, out, t, stars) {
@@ -268,7 +298,7 @@ const Music = (() => {
   return {
     compose,
     mood(n) { stageMood = MOODS[n]; tune(); },
-    fanfare, danube, foghorn,
+    fanfare, danube, small: SMALL,
     /** The sound of a surprise in the city. */
     surprise(kind, seconds) {
       if (!on || !ctx || ctx.state !== 'running') return;
@@ -284,7 +314,7 @@ const Music = (() => {
       extra.connect(ctx.destination);
       volume.gain.cancelScheduledValues(t);
       volume.gain.setTargetAtTime(kind === 'waltz' ? 0 : VOLUME * .6, t, .1); // two tunes at once would be noise
-      if (kind === 'waltz') danube(ctx, extra, t + .2, seconds - .4); else foghorn(ctx, extra, t);
+      if (kind === 'waltz') danube(ctx, extra, t + .2, seconds - .4); else SMALL[kind](ctx, extra, t, seconds);
     },
     /** The surprise is over, or the player left. */
     calm() {

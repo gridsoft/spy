@@ -97,7 +97,7 @@ const Intro = (() => {
     sheet.classList.add('rules');
     const person = (n) => draw({ coat: COATS[n], head: n % 5, skin: SKINS[n % 4], hair: HAIRS[n % 5], hat: COATS[(n + 3) % 8], extra: 0 });
     const pictures = [
-      `<i class="spot"></i><svg viewBox="0 0 60 80">${ART.gelato}</svg>`, `<i class="marked"></i>${person(4)}`,
+      `<i class="spot"></i><svg viewBox="0 0 60 80">${ART.gelato}</svg>`, `${person(4)}<q>?</q>`,
       MASCOT + '<u></u><u></u><u></u>', `<span class="stars">${STAR.repeat(3)}</span>`, MASCOT,
     ];
     const list = add('ol', '', page);

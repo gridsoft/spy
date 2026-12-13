@@ -2,23 +2,32 @@
 declare(strict_types=1);
 
 /**
- * Plays a whole detective round in advance: where the places are, where
- * everybody stands at each step, and at which steps the spy does a job. The
- * phone only receives these steps a few at a time. It is never told how many
- * jobs there are, or who the spy is, until the round ends.
+ * Plays a whole detective round in advance: where the places are, who looks like
+ * what, where everybody stands at each step, and at which steps the spy does a
+ * job. The phone only receives these steps a few at a time. It is never told how
+ * many jobs there are, or who the spy is, until the round ends.
+ *
+ * After every job the detective may ask two people what they saw. Whoever stood
+ * next to the place tells one thing about the spy: a hat, a bag or sunglasses.
+ * Everybody tells the truth, only the spy says the opposite.
  *
  * Every round is different: the places get new spots and the spy gets a new
- * number of jobs. Some cities have a surprise once in every round: fog, rain or a
- * waltz for a few steps. The spy does no job while it lasts. When even a detective with a perfect memory could not win, the
- * spy has to do one more job, or the round is thrown away.
+ * number of jobs. Cities have a surprise once in every round, for a few steps
+ * right after an alarm. The spy does no job while it lasts. When even a detective
+ * with a perfect memory could not win, the spy has to do one more job, or the
+ * round is thrown away.
  */
 class Crowd
 {
-    /** beat = length of one step in ms, cover = people the spy likes to have around, points = for catching the spy, surprise = how many steps it lasts. */
+    /**
+     * beat = length of one step in ms, late = how many steps after the job the alarm comes, rest = steps from an alarm
+     * to the next job, cover = people the spy likes to have around, points = for catching the spy, surprise = how many
+     * steps it lasts.
+     */
     const LEVELS = [
-        'relaxed' => ['people' => 15, 'beat' => 1800, 'cover' => 3, 'points' => 1, 'surprise' => 4],
-        'normal'  => ['people' => 18, 'beat' => 1400, 'cover' => 4, 'points' => 2, 'surprise' => 6],
-        'expert'  => ['people' => 20, 'beat' => 1200, 'cover' => 5, 'points' => 3, 'surprise' => 8],
+        'relaxed' => ['people' => 12, 'beat' => 1700, 'late' => 0, 'rest' => 4, 'cover' => 2, 'points' => 1, 'surprise' => 4],
+        'normal'  => ['people' => 14, 'beat' => 1350, 'late' => 2, 'rest' => 5, 'cover' => 3, 'points' => 2, 'surprise' => 5],
+        'expert'  => ['people' => 16, 'beat' => 1150, 'late' => 3, 'rest' => 5, 'cover' => 3, 'points' => 3, 'surprise' => 6],
     ];
 
     /** Must match assets/stages.js. more = extra people, jobs = fewest and most jobs, bonus = extra points, surprise = what happens once in a round. */
@@ -27,33 +36,35 @@ class Crowd
         1 => ['cols' => 5, 'rows' => 7, 'more' => 0, 'jobs' => [3, 3], 'bonus' => 0, 'exit' => 'scooter',
             'places' => ['gelato', 'column', 'fountain', 'cafe']],
         // Venice
-        2 => ['cols' => 6, 'rows' => 7, 'more' => 2, 'jobs' => [2, 4], 'bonus' => 1, 'exit' => 'gondola', 'surprise' => 'fog',
+        2 => ['cols' => 6, 'rows' => 7, 'more' => 1, 'jobs' => [2, 4], 'bonus' => 1, 'exit' => 'gondola', 'surprise' => 'fog',
             'places' => ['belltower', 'masks', 'glass', 'telescope', 'fish']],
         // Paris
-        3 => ['cols' => 6, 'rows' => 7, 'more' => 3, 'jobs' => [2, 5], 'bonus' => 2, 'exit' => 'metro',
+        3 => ['cols' => 6, 'rows' => 7, 'more' => 1, 'jobs' => [2, 5], 'bonus' => 2, 'exit' => 'metro', 'surprise' => 'lights',
             'places' => ['tickets', 'clock', 'bakery', 'easel', 'bench', 'poster']],
         // London
-        4 => ['cols' => 6, 'rows' => 7, 'more' => 4, 'jobs' => [3, 4], 'bonus' => 3, 'exit' => 'bus', 'surprise' => 'umbrellas',
+        4 => ['cols' => 6, 'rows' => 7, 'more' => 2, 'jobs' => [3, 4], 'bonus' => 3, 'exit' => 'bus', 'surprise' => 'umbrellas',
             'places' => ['phonebox', 'guard', 'tea', 'raven', 'sherlock']],
         // Amsterdam
-        5 => ['cols' => 6, 'rows' => 7, 'more' => 4, 'jobs' => [2, 5], 'bonus' => 4, 'exit' => 'bike',
+        5 => ['cols' => 6, 'rows' => 7, 'more' => 2, 'jobs' => [2, 5], 'bonus' => 4, 'exit' => 'bike', 'surprise' => 'bikes',
             'places' => ['tulips', 'cheese', 'windmill', 'clogs', 'sunflowers', 'catboat']],
         // Berlin
-        6 => ['cols' => 6, 'rows' => 7, 'more' => 5, 'jobs' => [3, 5], 'bonus' => 5, 'exit' => 'balloon',
+        6 => ['cols' => 6, 'rows' => 7, 'more' => 2, 'jobs' => [3, 5], 'bonus' => 5, 'exit' => 'balloon', 'surprise' => 'backwards',
             'places' => ['wall', 'bear', 'sausage', 'trabant', 'worldclock', 'checkpoint']],
         // Prague
-        7 => ['cols' => 6, 'rows' => 7, 'more' => 5, 'jobs' => [3, 5], 'bonus' => 6, 'exit' => 'tram',
+        7 => ['cols' => 6, 'rows' => 7, 'more' => 3, 'jobs' => [3, 5], 'bonus' => 6, 'exit' => 'tram', 'surprise' => 'golem',
             'places' => ['astroclock', 'golem', 'puppets', 'robot', 'pastry', 'knight']],
         // Vienna
-        8 => ['cols' => 6, 'rows' => 7, 'more' => 5, 'jobs' => [2, 5], 'bonus' => 7, 'exit' => 'carriage', 'surprise' => 'waltz',
+        8 => ['cols' => 6, 'rows' => 7, 'more' => 3, 'jobs' => [2, 5], 'bonus' => 7, 'exit' => 'carriage', 'surprise' => 'waltz',
             'places' => ['cake', 'piano', 'strauss', 'horse', 'wheel', 'snowglobe']],
         // Athens
-        9 => ['cols' => 6, 'rows' => 7, 'more' => 5, 'jobs' => [3, 6], 'bonus' => 8, 'exit' => 'ferry',
+        9 => ['cols' => 6, 'rows' => 7, 'more' => 3, 'jobs' => [3, 6], 'bonus' => 8, 'exit' => 'ferry', 'surprise' => 'hats',
             'places' => ['owl', 'vase', 'socrates', 'olive', 'podium', 'gears']],
     ];
 
-    const LONGEST = 170000; // ms, a round that would take longer is thrown away
-    const REST = 5;         // at least this many steps between two jobs
+    const LONGEST = 150000; // ms, a round that would take longer is thrown away
+    const PATIENCE = 7;     // steps the spy may need more than 'rest', or it would get boring
+    const QUESTIONS = 2;    // people the detective may ask after every alarm
+    const SIGNS = ['hat', 'bag', 'glasses']; // what a witness can have noticed
     const SUSPECTS = 2;     // at most this many people may fit all the clues in the end
 
     private array $level;
@@ -85,7 +96,11 @@ class Crowd
         return $r * $this->stage['cols'] + $c;
     }
 
-    /** @return array{spy:int, places:array, exit:string, steps:array, first:int, last:int} */
+    /**
+     * there = who stood next to each job, signs = what the witnesses of each job noticed, jobs = the steps of the jobs,
+     * first = the step of the first alarm, last = the step of the escape
+     * @return array{spy:int, places:array, exit:string, looks:array, steps:array, there:array, signs:array, jobs:array, first:int, last:int}
+     */
     public static function round(string $level, int $stage): array
     {
         do {
@@ -153,51 +168,45 @@ class Crowd
         }
         $spy = random_int(0, $count - 1);
         [$fewest, $most] = $this->stage['jobs'];
-        $spare = $this->mixed($this->stage['places']);
-        // The first job is at the nearest place, so something happens soon.
-        $start = $this->people[$spy];
-        usort($spare, function ($a, $b) use ($start) {
-            return $this->walk($start, $a) <=> $this->walk($start, $b);
-        });
-        $spare = array_merge([array_shift($spare)], $this->mixed($spare));
-        $jobs = array_splice($spare, 0, random_int($fewest, $most));
-        $spare = array_slice($spare, 0, $most - count($jobs)); // more jobs, if the clues are not enough
-        $jobs[] = $this->stage['exit'];
+        $wanted = random_int($fewest, $most);
+        $open = $this->stage['places']; // where the spy has not been yet
+        $job = $this->next($spy, $open, 1); // the first one is the nearest, so something happens soon
+        $signs = $this->mixed(self::SIGNS);
 
         $steps = [['p' => $this->positions(), 'e' => null]];
         $suspects = array_keys($this->people);
-        $first = 0;
+        $alarms = []; // step => place
+        $there = $at = [];
         $ready = 3; // from this step on the spy may do the next job
         $waited = 0;
-        // The surprise comes a few steps after one of the jobs that every round has.
+        // The surprise comes right after the alarm of one of the jobs that every round has, while the detective asks around.
         $before = isset($this->stage['surprise']) ? random_int(1, $fewest) : 0;
         $from = $until = 0;
 
         for ($step = 1; $step * $level['beat'] < self::LONGEST; $step++) {
-            $event = null;
+            if ($step > $ready + self::PATIENCE) {
+                return null;
+            }
             $surprise = $step >= $from && $step < $until;
-            if ($surprise && $this->stage['surprise'] === 'waltz') {
-                $this->waltz($step - $from);
+            if ($surprise && $this->upset($step - $from, $steps, $from)) {
                 $steps[] = ['p' => $this->positions(), 'e' => null, 's' => 1];
                 continue;
             }
+            $now = null;
             foreach ($this->mixed(array_keys($this->people)) as $id) {
                 if ($id !== $spy) {
                     $this->stroll($id);
                     continue;
                 }
                 // The spy walks like everybody else, only the goals are chosen on purpose.
-                $job = $jobs[0];
                 $me = &$this->people[$spy];
-                if ($step >= $ready && $this->beside([$me['r'], $me['c']], $job)) {
-                    $waited++;
-                    if (count($this->crowdAt($job)) - 1 >= $level['cover'] || $waited > ($first ? 5 : 1)) {
-                        $event = $job;
-                        $me['goal'] = null;
-                        $me['linger'] = random_int(1, 3);
+                if ($this->beside([$me['r'], $me['c']], $job)) {
+                    $enough = count($this->crowdAt($job)) - 1 >= $level['cover'];
+                    if ($step >= $ready && ($enough || ++$waited > ($there ? 3 : 1))) {
+                        $now = $job;
                     }
                 } else {
-                    if ($step >= $ready && !($me['goal'] && $this->beside($me['goal'], $job))) {
+                    if (!($me['goal'] && $this->beside($me['goal'], $job))) {
                         $me['goal'] = $this->spotBeside($job, true);
                         $me['linger'] = min($me['linger'], 1);
                     }
@@ -206,31 +215,115 @@ class Crowd
                 unset($me);
             }
             // Everybody has moved before anyone looks, so the spy must still be there.
-            $steps[] = ['p' => $this->positions(), 'e' => $event] + ($surprise ? ['s' => 1] : []);
-            if ($event !== null) {
-                $first = $first ?: $step;
-                $ready = $step + self::REST;
+            if ($now !== null) {
+                $at[] = $step;
+                if ($now === $this->stage['exit']) {
+                    $steps[] = ['p' => $this->positions(), 'e' => $now];
+                    return ['spy' => $spy, 'places' => $this->places, 'exit' => $now, 'looks' => $this->looks($count), 'steps' => $steps,
+                        'there' => $there, 'signs' => $signs, 'jobs' => $at, 'first' => array_key_first($alarms), 'last' => $step];
+                }
+                $alarm = $step + $level['late'];
+                $alarms[$alarm] = $now;
+                $there[] = $this->crowdAt($now);
+                $suspects = array_intersect($suspects, end($there));
+                $ready = $alarm + $level['rest'];
                 if (--$before === 0) {
-                    $from = $step + random_int(3, 5);
+                    $from = $alarm + 1;
                     $until = $from + $level['surprise'];
-                    $ready = $until + 2; // a moment to look around again
+                    $ready = $until + 1;
                 }
                 $waited = 0;
-                array_shift($jobs);
-                if (!$jobs) {
-                    return ['spy' => $spy, 'places' => $this->places, 'exit' => $this->stage['exit'],
-                        'steps' => $steps, 'first' => $first, 'last' => $step];
-                }
-                $suspects = array_intersect($suspects, $this->crowdAt($event));
-                if (count($jobs) === 1 && count($suspects) > self::SUSPECTS) {
-                    if (!$spare) {
+                $open = array_values(array_diff($open, [$now]));
+                if (count($there) >= $wanted && count($suspects) > self::SUSPECTS) {
+                    if (count($there) >= $most) {
                         return null; // too many people were at every job, nobody could solve this
                     }
-                    array_unshift($jobs, array_shift($spare));
+                    $wanted++;
                 }
+                $job = count($there) < $wanted ? $this->next($spy, $open, 2) : $this->stage['exit'];
+                $this->people[$spy]['goal'] = null;
+                $this->people[$spy]['linger'] = random_int(0, 2);
             }
+            $steps[] = ['p' => $this->positions(), 'e' => $alarms[$step] ?? null] + ($surprise ? ['s' => 1] : []);
         }
         return null; // the spy got stuck in the crowd: start over
+    }
+
+    /** One of the $choice nearest places. */
+    private function next(int $spy, array $open, int $choice): string
+    {
+        $open = $this->mixed($open);
+        usort($open, function ($a, $b) use ($spy) {
+            return $this->walk($this->people[$spy], $a) <=> $this->walk($this->people[$spy], $b);
+        });
+        return $open[random_int(0, min($choice, count($open)) - 1)];
+    }
+
+    /** Coat, head, skin, hair, colour of the hat, sunglasses, bag. No two people have the same coat and head. The pictures are in assets/game.js. */
+    private function looks(int $count): array
+    {
+        $all = [];
+        for ($i = 0; $i < 40; $i++) {
+            $coat = intdiv($i, 5);
+            $all[] = [$coat, $i % 5, random_int(0, 3), random_int(0, 4), ($coat + 2 + random_int(0, 4)) % 8, random_int(0, 1), random_int(0, 1)];
+        }
+        return array_slice($this->mixed($all), 0, $count);
+    }
+
+    public static function has(array $look, string $sign): bool
+    {
+        return $sign === 'hat' ? $look[1] >= 2 : $look[$sign === 'glasses' ? 5 : 6] === 1; // heads 0 and 1 are only hair
+    }
+
+    /**
+     * What somebody says about job number $n. Only the spy lies.
+     * @return array{saw:?string, had?:bool}
+     */
+    public static function answer(array $round, int $n, int $person): array
+    {
+        if (!in_array($person, $round['there'][$n], true)) {
+            return ['saw' => null];
+        }
+        $sign = $round['signs'][$n % count($round['signs'])];
+        $had = self::has($round['looks'][$round['spy']], $sign);
+        return ['saw' => $sign, 'had' => $person === $round['spy'] ? !$had : $had];
+    }
+
+    /** The surprises that move people around. The others only change what the phone shows, and then everybody walks on. */
+    private function upset(int $turn, array $steps, int $from): bool
+    {
+        switch ($this->stage['surprise']) {
+            case 'waltz':
+                $this->waltz($turn);
+                return true;
+            case 'bikes': // everybody jumps aside
+                foreach ($this->mixed(array_keys($this->people)) as $id) {
+                    $here = $this->number($this->people[$id]['r'], $this->people[$id]['c']);
+                    $free = array_values(array_filter($this->near[$here], function ($spot) {
+                        return !isset($this->taken[$spot]) && !isset($this->solid[$spot]);
+                    }));
+                    if ($free) {
+                        $this->move($id, $free[random_int(0, count($free) - 1)]);
+                    }
+                }
+                return true;
+            case 'backwards': // everybody walks back the way they came
+                $this->taken = [];
+                foreach ($steps[max(0, $from - 2 - $turn)]['p'] as $id => [$r, $c]) {
+                    $this->people[$id] = ['r' => $r, 'c' => $c, 'goal' => null, 'linger' => random_int(0, 2), 'stuck' => 0];
+                    $this->taken[$this->number($r, $c)] = $id;
+                }
+                return true;
+        }
+        return false;
+    }
+
+    private function move(int $id, int $spot): void
+    {
+        unset($this->taken[$this->number($this->people[$id]['r'], $this->people[$id]['c'])]);
+        $this->taken[$spot] = $id;
+        $this->people[$id]['r'] = intdiv($spot, $this->stage['cols']);
+        $this->people[$id]['c'] = $spot % $this->stage['cols'];
     }
 
     private function positions(): array

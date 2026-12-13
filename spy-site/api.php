@@ -59,11 +59,15 @@ function handle(Server $server, array $in): array
         case 'board':
             return $server->board($user, $number('from'), ($in['focus'] ?? null) === true) + ['me' => $server->profile($user)];
         case 'start':
-            return $server->start($user, $text('level'), $number('stage'));
+            return $server->start($user, $text('level'), $number('stage')) + ['me' => $server->profile($server->user())];
         case 'more':
             return $server->more($user, $text('round'), $number('have'));
         case 'escaped':
-            return $server->escaped($user, $text('round'));
+            return $server->escaped($user, $text('round')) + ['me' => $server->profile($server->user())];
+        case 'quit':
+            return $server->quit($user, $text('round')) + ['me' => $server->profile($server->user())];
+        case 'ask':
+            return $server->ask($user, $text('round'), $number('person'), $number('step'));
         case 'arrest':
             $answer = $server->arrest($user, $text('round'), $number('person'), $number('step'), $number('total'), $text('proof'));
             return $answer + ['me' => $server->profile($server->user())];

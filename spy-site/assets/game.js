@@ -9,13 +9,15 @@
  */
 
 // ------------------------------------------------------------------ setup
-// The level sizes must match app/Crowd.php.
+// The level sizes must match app/Crowd.php. people = around the spy you look for, crowd = around you as the spy,
+// late = the alarm comes after the job, hold = ms everybody stops at an alarm
 const LEVELS = {
-  relaxed: { points: 1, people: 15, beat: 1800, surprise: 4, guess: .12, forget: .3 },
-  normal:  { points: 2, people: 18, beat: 1400, surprise: 6, guess: .16, forget: .12 },
-  expert:  { points: 3, people: 20, beat: 1200, surprise: 8, guess: .2, forget: .06 },
+  relaxed: { points: 1, people: 12, crowd: 15, beat: 1700, late: 0, hold: 1900, surprise: 4, guess: .12, forget: .3 },
+  normal:  { points: 2, people: 14, crowd: 18, beat: 1350, late: 2, hold: 1500, surprise: 5, guess: .16, forget: .12 },
+  expert:  { points: 3, people: 16, crowd: 20, beat: 1150, late: 3, hold: 1100, surprise: 6, guess: .2, forget: .06 },
 };
 const ARRESTS = 2;
+const QUESTIONS = 2; // people the detective may ask after every alarm, also in app/Crowd.php
 const closing = () => 45 + 15 * (g.jobs.length - 1); // seconds until the stage closes when you are the spy
 
 const $ = (id) => document.getElementById(id);
@@ -75,14 +77,20 @@ const HEADS = [
 function looks(n) {
   const all = [];
   COATS.forEach((coat, i) => HEADS.forEach((_, j) => all.push({ coat, head: j, i })));
-  return shuffle(all).slice(0, n).map((l) => ({ ...l, skin: SKINS[rand(4)], hair: HAIRS[rand(5)], hat: COATS[(l.i + 2 + rand(5)) % 8], extra: rand(3) }));
+  return shuffle(all).slice(0, n).map((l) => ({ ...l, skin: SKINS[rand(4)], hair: HAIRS[rand(5)], hat: COATS[(l.i + 2 + rand(5)) % 8], glasses: rand(2), extra: rand(3) }));
 }
+/** How the server writes a look: coat, head, skin, hair, colour of the hat, sunglasses, bag. */
+const lookOf = ([coat, head, skin, hair, hat, glasses, bag]) => ({ coat: COATS[coat], head, skin: SKINS[skin], hair: HAIRS[hair], hat: COATS[hat], glasses, extra: bag ? 2 : 0 });
 function draw(l) {
   const extra = ['', '<path d="M22 37h16v5H22z" fill="#fff8ee"/><path d="M33 40h5v12h-5z" fill="#fff8ee"/>', '<path d="M42 54h11v11H42z" fill="#7a4a2b"/><path d="M45 54v-4h5v4" fill="none" stroke="#7a4a2b" stroke-width="2"/>'][l.extra];
-  return `<svg viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><ellipse cx="33" cy="76" rx="17" ry="4" fill="#33203a" opacity=".16"/><g class="leg"><path d="M22 60h7v16h-7z" fill="#33203a"/></g><g class="leg"><path d="M31 60h7v16h-7z" fill="#33203a"/></g><g class="top"><path d="M16 66V48q0-12 14-12t14 12v18z" fill="${l.coat}"/><path d="M35 37q9 2 9 11v18h-8z" fill="#33203a" opacity=".2"/>${extra}<circle cx="30" cy="24" r="11" fill="${l.skin}"/><circle cx="26" cy="25" r="1.5" fill="#33203a"/><circle cx="34" cy="25" r="1.5" fill="#33203a"/><path d="M26.5 29.5q3.5 3 7 0" fill="none" stroke="#33203a" stroke-width="1.5" stroke-linecap="round"/>${HEADS[l.head](l.hair, l.hat)}</g></svg>`;
+  return `<svg viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><ellipse cx="33" cy="76" rx="17" ry="4" fill="#33203a" opacity=".16"/><g class="leg"><path d="M22 60h7v16h-7z" fill="#33203a"/></g><g class="leg"><path d="M31 60h7v16h-7z" fill="#33203a"/></g><g class="top"><path d="M16 66V48q0-12 14-12t14 12v18z" fill="${l.coat}"/><path d="M35 37q9 2 9 11v18h-8z" fill="#33203a" opacity=".2"/>${extra}<circle cx="30" cy="24" r="11" fill="${l.skin}"/><circle cx="26" cy="25" r="1.5" fill="#33203a"/><circle cx="34" cy="25" r="1.5" fill="#33203a"/><path d="M26.5 29.5q3.5 3 7 0" fill="none" stroke="#33203a" stroke-width="1.5" stroke-linecap="round"/>${l.glasses ? '<path d="M19 22h22" stroke="#33203a" stroke-width="2"/><path d="M20 22h9v3q-1 4-4.5 4T20 25zM31 22h9v3q-1 4-4.5 4T31 25z" fill="#33203a"/><path d="M22 23.5l2 2M33 23.5l2 2" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>' : ''}${HEADS[l.head](l.hair, l.hat)}</g></svg>`;
 }
 
 const UMBRELLA = '<svg class="umbrella" viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M30-8v66" stroke="#33203a" stroke-width="3" stroke-linecap="round"/><path d="M1 38Q2-3 30-4 58-3 59 38q-7.3-8-14.5 0-7.3-8-14.5 0-7.3-8-14.5 0-7.3-8-14.5 0z" fill="#3a4c8c" stroke="#33203a" stroke-width="2.5" stroke-linejoin="round"/><path d="M30-4Q17 8 15.5 38M30-4q13 12 14.5 42" fill="none" stroke="#33203a" stroke-width="1.5" opacity=".55"/><path d="M9 24q2-14 12-19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>';
+
+const SUNHAT = '<svg class="umbrella sunhat" viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g stroke="#33203a" stroke-width="2.5" stroke-linejoin="round"><ellipse cx="30" cy="18" rx="25" ry="6.5" fill="#f4d67c"/><path d="M16 17q-1-18 14-18t14 18q-14 5-28 0z" fill="#f4d67c"/></g><path d="M16.500 12.500q13.500 5 27 0v4.500q-13.500 5-27 0z" fill="#d62f2f"/></svg>';
+/** Amsterdam: cyclists, and nobody brakes. */
+const riders = () => looks(4).map((l, i) => `<div class="ride r${i}"><div>${draw({ ...l, extra: 0 }).replace('<svg', '<svg class="rider"')}<svg viewBox="0 0 60 80">${ART.bike}</svg></div></div>`).join('');
 
 // ------------------------------------------------------------------- rules
 /** A new layout: no place in a corner, and never two side by side. Same rule as app/Crowd.php. */
@@ -104,7 +112,7 @@ function newGame(mode) {
   const game = { mode, L, S, jobs, done: [], arrests: ARRESTS, beat: 0, over: null, steps: [], have: 0, target: null, hush: 0, joke: rand(2) };
   place(game, all, places);
   const free = shuffle(game.cells);
-  game.people = looks(L.people + S.more).map((l, i) => ({ id: i, look: l, ...free[i], goal: null, linger: rand(4), stuck: 0 }));
+  game.people = looks(mode === 'spy' ? L.crowd + 2 * S.more : L.people + S.more).map((l, i) => ({ id: i, look: l, ...free[i], goal: null, linger: rand(4), stuck: 0 }));
   game.spy = mode === 'spy' ? rand(game.people.length) : -1; // for the detective only the server knows
   game.cands = game.people.map((p) => p.id);
   game.from = 6 + rand(6); // when the surprise comes if you are the spy. For the detective the server says when.
@@ -131,6 +139,24 @@ function waltz(turn) {
   }
   for (const [a, b] of g.couples) if (!walking(a) && !walking(b) && far(a, b) === 1) [a.r, a.c, b.r, b.c] = [b.r, b.c, a.r, a.c];
 }
+/** Everybody jumps aside, to any free spot next to them. */
+function jumpAside() {
+  for (const p of shuffle(g.people)) {
+    const to = p.id === g.spy && g.target ? null : shuffle(around(p))[0];
+    if (to) { p.r = to.r; p.c = to.c; }
+  }
+}
+/** Everybody walks back the way they came. */
+function backwards() {
+  const past = g.past.pop();
+  if (!past) return;
+  for (const p of g.people) if (!(p.id === g.spy && g.target)) { p.r = -9; p.goal = null; }
+  for (const p of g.people) if (p.r === -9) {
+    const [r, c] = past[p.id];
+    if (at(r, c)) Object.assign(p, g.cells.find((x) => !at(x.r, x.c))); else { p.r = r; p.c = c; }
+  }
+}
+const MOVERS = { waltz, bikes: jumpAside, backwards };
 const at = (r, c) => g.people.find((p) => p.r === r && p.c === c);
 const near = (place) => g.people.filter((p) => far(p, g.places[place]) === 1);
 /** Every place has two jobs. Which one it is today is chosen once for the whole round. */
@@ -211,10 +237,11 @@ function step() {
   }
   const spy = g.people[g.spy], turn = g.beat - g.from;
   g.strange = !!g.S.surprise && turn >= 0 && turn < g.L.surprise;
-  const dancing = g.strange && g.S.surprise === 'waltz';
-  if (dancing) waltz(turn);
+  const mover = g.strange && MOVERS[g.S.surprise];
+  if (mover) mover(turn);
+  else g.past = [...(g.past || []), g.people.map((p) => [p.r, p.c])].slice(-g.L.surprise);
   for (const p of shuffle(g.people)) {
-    if (p !== spy) { if (!dancing) stroll(p); }
+    if (p !== spy) { if (!mover) stroll(p); }
     else if (g.target) { const n = route(p, g.target); p.r = n.r; p.c = n.c; if (far(p, g.target) === 0) g.target = null; }
   }
   computerDetective();
@@ -244,7 +271,7 @@ function build() {
   stage.append(flag);
   for (const p of g.people) {
     const el = document.createElement('button');
-    el.innerHTML = draw(p.look) + (g.S.surprise === 'umbrellas' ? UMBRELLA : '') + '<b hidden></b>';
+    el.innerHTML = draw(p.look) + ({ umbrellas: UMBRELLA, hats: SUNHAT }[g.S.surprise] || '') + '<q hidden></q><b hidden></b>';
     el.setAttribute('aria-label', T.person + ' ' + (p.id + 1));
     const tap = () => tapPerson(p.id);
     el.addEventListener('pointerdown', (e) => { if (g.mode === 'detective') { e.preventDefault(); tap(); } });
@@ -253,7 +280,8 @@ function build() {
     stage.append(el);
     els.set(p.id, el);
   }
-  add('div', g.S.ambient, stage).className = 'ambient';
+  add('div', g.S.ambient + (g.S.surprise === 'bikes' ? riders() : ''), stage).className = 'ambient';
+  stage.style.setProperty('--odd', g.L.surprise * g.L.beat + 'ms');
   stage.classList.toggle('mine', g.mode === 'spy');
   const high = 34 + g.L.surprise * 5; // harder levels get more fog
   stage.style.setProperty('--fog', high + '%');
@@ -272,22 +300,27 @@ function dress() {
 /** The surprise of the city begins or ends: the stage shows it, the banner tells it, the music plays along. */
 function surprise() {
   const kind = g.strange && !g.over ? g.S.surprise : '', banner = $('banner');
+  // New players are told when to ask, until they have done it a few times.
+  const fresh = g.asks && g.left === QUESTIONS && !g.over && !g.aim; // an alarm, and nobody asked yet
+  const tell = g.leaving ? T.leave(g.leaving) : kind ? T.surprises[kind][g.mode] : fresh && keep.get('asked', 0) < 4 ? T.askNow : fresh && g.L.late && g.done.length === 1 ? T.late : '';
+  if (banner.textContent !== tell) banner.textContent = tell;
+  banner.hidden = !tell;
   if ((stage.dataset.surprise || '') === kind) return;
   stage.dataset.surprise = kind;
-  banner.hidden = !kind;
-  banner.textContent = kind ? T.surprises[kind][g.mode] : '';
   if (kind) Music.surprise(kind, g.L.surprise * g.L.beat / 1000); else Music.calm();
 }
 
 function paint() {
   const ended = g.over, wants = g.mode === 'spy' && !ended ? openJobs() : [];
   surprise();
-  const dancing = stage.dataset.surprise === 'waltz';
-  stage.style.setProperty('--step', g.L.beat * (dancing ? .96 : .62) + 'ms');
+  const dancing = stage.dataset.surprise === 'waltz', smooth = dancing || stage.dataset.surprise === 'backwards';
+  stage.style.setProperty('--step', g.L.beat * (smooth ? .96 : .62) + 'ms');
   stage.classList.toggle('aim', !!g.aim);
+  stage.classList.toggle('ask', asking());
   for (const id of Object.keys(g.places)) {
     els.get(id).className = 'place' + (g.event === id ? ' hit' : wants.includes(id) ? ' want' : '');
   }
+  const talk = []; // where the answers are, so that no two cover each other
   for (const p of g.people) {
     const el = els.get(p.id), to = `translate(${p.c * 100}%,${p.r * 100}%)`;
     const moved = el.style.transform && el.style.transform !== to;
@@ -300,10 +333,14 @@ function paint() {
     el.at = { r: p.r, c: p.c };
     el.beat = g.beat;
     el.style.transform = to;
-    el.style.zIndex = g.mode === 'spy' && spy ? 40 : p.r * 2 + 2; // never lose sight of yourself
+    const says = !ended && g.says?.get(p.id), q = el.querySelector('q');
+    el.style.zIndex = says ? 47 : g.mode === 'spy' && spy ? 40 : p.r * 2 + 2; // never lose sight of yourself, or of who is talking
+    if (q.textContent !== (says || '')) q.textContent = says || '';
+    q.hidden = !says;
+    q.className = (p.c === 0 ? 'left' : p.c === g.S.cols - 1 ? 'right' : '') + (says ? ' ' + freeSpot(p, talk) : '');
     el.className = 'who' + (dancing ? ' turn' + g.beat % 2 : '') + (moved ? ' walk' : '') + (p.mark && !ended ? ' mark' : '') + (g.mode === 'spy' && spy && !ended ? ' me' : '')
       + (ended ? (spy ? ' spy' : ' fade') : p.cleared ? ' fade' : '');
-    if (moved) { clearTimeout(el.t); el.t = setTimeout(() => el.classList.remove('walk'), g.L.beat * (dancing ? .96 : .62)); }
+    if (moved) { clearTimeout(el.t); el.t = setTimeout(() => el.classList.remove('walk'), g.L.beat * (smooth ? .96 : .62)); }
     const tag = ended && spy ? T.spy : g.mode === 'spy' && spy ? T.you : p.cleared ? T.innocent : '';
     el.lastChild.textContent = tag;
     el.lastChild.hidden = !tag;
@@ -313,7 +350,7 @@ function paint() {
   if (g.target) flag.style.transform = `translate(${g.target.c * 100}%,${g.target.r * 100}%)`;
 }
 
-/** The message under the crowd. about = the place it is about, shown as a small picture. */
+/** The message above the crowd. about = the place it is about, shown as a small picture. */
 function news(text, bad, about) {
   const el = $('news'), strip = $('strip');
   if (el.textContent !== (text || '')) el.textContent = text || ''; // the same text is not read out loud again
@@ -362,7 +399,7 @@ function drawHead() {
   if (row.length > 4) jobs.className = row.length > 5 ? 'tight six' : 'tight';
   jobs.setAttribute('aria-label', T.jobsDone(g.done.length));
   add('span', g.mode === 'spy' ? `${Math.max(0, Math.round(closing() - g.beat * g.L.beat / 1000))} ${T.sec}` : `${T.arrests}: ${g.arrests}`, head).id = 'info';
-  const q = btn('✕', '', home);
+  const q = btn('✕', '', leave);
   q.id = 'quit';
   q.setAttribute('aria-label', T.quit);
   head.append(q);
@@ -433,7 +470,7 @@ function brief(mode, again) {
   const show = (rules) => {
     panel.replaceChildren();
     add('h2', rules ? (mode === 'spy' ? T.youSpy : T.youDetective) : T.missions[stageNo - 1].title, panel);
-    if (rules) add('ul', (mode === 'spy' ? T.spyRules(g.jobs.length - 1, g.S.exit) : T.detectiveRules(g.S.jobs)).map((t) => `<li>${t}</li>`).join(''), panel);
+    if (rules) add('ul', (mode === 'spy' ? T.spyRules(g.jobs.length - 1, g.S.exit) : T.detectiveRules(g.S.jobs, g.L.late)).map((t) => `<li>${t}</li>`).join(''), panel);
     panel.append(go);
   };
   show(!known);
@@ -471,6 +508,7 @@ function openMission(mode, start, rules) {
   foot.className = 'foot';
   if (start) foot.append(btn(T.howTo, 'plain', () => { closeSheet(); rules(); }));
   foot.append(btn(spy ? T.acceptSpy : T.accept, 'go', () => { closeSheet(); start?.(); }));
+  for (const size of ['tight', 'tighter']) if (page.scrollHeight > page.clientHeight) sheet.classList.add(size); // everything on one screen
 }
 
 function controls() {
@@ -482,8 +520,17 @@ function controls() {
       else news(T.watch);
     }
     const early = !g.done.length; // nothing to go on yet, so no guessing
-    if (panel.dataset.k !== 'd' + !!g.aim + early || !panel.querySelector('#arrest')) {
+    const look = ['d', !!g.aim, early, g.left, g.asks].join();
+    if (panel.dataset.k !== look || !panel.querySelector('#arrest')) {
       panel.replaceChildren();
+      const row = add('div', '', panel);
+      if (!early && !g.aim) { // two buttons: who may be asked, and the arrest
+        row.className = 'two acts';
+        const a = btn('', 'ask', () => { g.asks = !g.asks; controls(); paint(); }, !g.left);
+        a.innerHTML = BUBBLE + `<span>${T.ask}: ${g.left}</span>`;
+        a.setAttribute('aria-pressed', String(asking()));
+        row.append(a);
+      } else row.className = 'one';
       const b = btn(g.aim ? T.cancel : early ? T.waitJob : T.arrest, g.aim ? '' : 'stop', () => {
         if (g.asking) return;
         g.aim = !g.aim;
@@ -493,8 +540,8 @@ function controls() {
         paint();
       }, early);
       b.id = 'arrest';
-      panel.append(b);
-      panel.dataset.k = 'd' + !!g.aim + early;
+      row.append(b);
+      panel.dataset.k = look;
     }
     return;
   }
@@ -524,12 +571,48 @@ function controls() {
   b.disabled = !job;
 }
 
+const BUBBLE = '<svg viewBox="0 0 34 30" width="28" height="25" aria-hidden="true"><path d="M5 3h24q3 0 3 3v12q0 3-3 3H16l-8 7v-7H5q-3 0-3-3V6q0-3 3-3z" fill="#fff" stroke="#33203a" stroke-width="3" stroke-linejoin="round"/><path d="M13.500 9.500q0-3 3.500-3t3.500 2.800q0 1.700-2 2.500-1.500.6-1.500 2" fill="none" stroke="#33203a" stroke-width="2.600" stroke-linecap="round"/><circle cx="17" cy="17.300" r="1.600" fill="#33203a"/></svg>';
+/** Where the answer of this person fits on the stage without covering another one: above the head, below the feet, or one line further. */
+function freeSpot(p, talk) {
+  const W = stage.clientWidth, H = stage.clientHeight, w = W / g.S.cols, h = H / g.S.rows;
+  const x = Math.min(W - 68, Math.max(68, (p.c + .5) * w)), top = p.r * h, end = top + h; // an answer is at most 136 wide
+  const spots = [['', top - 24], ['low', end - 2], ['high', top - 54], ['low lower', end + 28]].filter(([, y]) => y > -2 && y < H - 24);
+  const [name, y] = spots.find(([, y]) => talk.every((o) => Math.abs(o.y - y) > 27 || Math.abs(o.x - x) > 135)) || spots[0] || ['low', end];
+  talk.push({ x, y });
+  return name;
+}
+const asking = () => !!(g.mode === 'detective' && g.asks && g.left && !g.aim && !g.over);
+
+/** Asks somebody what they saw at the last job. Everybody tells the truth, only the spy does not. */
+async function question(id) {
+  const game = g, job = g.done.length;
+  if (game.says.has(id)) return;
+  game.left--;
+  game.says.set(id, '…');
+  keep.set('asked', keep.get('asked', 0) + 1);
+  controls();
+  paint();
+  const answer = await ask('ask', { round: game.round, person: id, step: game.beat });
+  if (g !== game || game.over) return;
+  if (answer.error) {
+    game.says.delete(id);
+    if (game.done.length === job && answer.error !== 'asked') game.left++;
+  } else {
+    game.says.set(id, answer.saw ? T.says[answer.saw][+answer.had] : T.says.none);
+    game.heard.add(id);
+  }
+  controls();
+  paint();
+}
+
 function tapPerson(id) {
   if (g.mode !== 'detective' || g.over || !$('arrest')) return;
   const p = g.people[id];
   if (p.cleared) return;
   if (g.aim) {
     accuse(id);
+  } else if (asking()) {
+    question(id);
   } else {
     p.mark = !p.mark;
     paint();
@@ -570,9 +653,17 @@ function show() {
   if (g.event) {
     g.said = g.event;
     g.saidAt = g.beat;
-    news(joke(g.event)[1] + (g.mode === 'detective' && g.done.length === 1 ? ' ' + T.who : ''), true, g.event);
+    if (g.mode === 'detective') { // new questions, the old answers are gone
+      g.left = QUESTIONS;
+      g.asks = true;
+      g.says = new Map();
+      g.heard ||= new Set();
+      surprise();
+      paint();
+    }
+    news(joke(g.event)[1], true, g.event);
     if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(80);
-    pause = g.L.beat + 1900; // everybody stops for a moment, so there is time to look
+    pause = g.L.beat + (g.mode === 'spy' ? 1900 : g.L.hold); // everybody stops for a moment, so there is time to look
     g.hush = Date.now() + 600;
   } else if (g.wrong != null) {
     news(g.mode === 'spy' ? T.wrongSpy : T.wrong);
@@ -598,9 +689,10 @@ function end() {
   let text = T.end[g.mode][g.over];
   if (typeof text === 'function') text = text(g.done.length);
   if (g.mode === 'detective' && g.over === 'escaped') text = joke(g.S.exit)[1];
+  const lied = g.heard?.has(g.spy) ? ' ' + T.lied : ''; // the player asked the spy himself
   // How the mission ended: the spy either got what he came for, or not.
   const M = T.missions[stageNo - 1], saved = g.over === 'caught' || g.over === 'late';
-  text = saved && won ? `<b>${M.won}</b> ${M.cheer}${g.mode === 'detective' ? '' : ' ' + text}` : `${text} <b>${saved ? M.won : M.lost}</b>`;
+  text = (saved && won ? `<b>${M.won}</b> ${M.cheer}${g.mode === 'detective' ? '' : ' ' + text}` : `${text} <b>${saved ? M.won : M.lost}</b>`) + lied;
   panel.replaceChildren();
   const title = add('h2', won ? T.win : T.lose, panel), nextCity = STAGES[stageNo] && T.cities[stageNo][0];
   if (won) Music.win(g.stars || 1);

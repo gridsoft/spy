@@ -65,10 +65,20 @@ file next to `api.php`.
 | 9 Athens | 9 | 10 | 11 |
 
 - Catching the spy with the **first** arrest doubles the points. The second arrest gives the points in the table.
+- A lost round (the spy escapes, or two wrong arrests) takes away the points in the table. Nobody goes below 0, and stars and
+  open cities are never lost. Leaving a round after the first alarm counts as lost, and the game warns before that.
 - With equal points, the player with fewer rounds is higher.
 - The scoreboard shows the best three, and under them **all** players. It opens at the player's own place. Players without points are at the end.
 - Playing as the spy is just for fun and gives no points.
 - The server makes the rounds and counts the points, so changing things on the phone does not help anyone cheat.
+
+## Catching the spy
+
+- After every secret job the place flashes red. The spy was right next to it.
+- The detective may then ask 2 people what they saw: did he have a hat, a bag, sunglasses? Everybody tells the truth and **only the spy lies**.
+  The server gives the answers, so the phone cannot work out who lies.
+- On Normal the alarm comes 2 steps after the job and on Expert 3 steps, so the player has to remember who was there.
+- About 10 to 12 seconds pass between two alarms. In the code this is `PATIENCE`, and the number of questions is `QUESTIONS`, in `app/Crowd.php`.
 
 ## Missions, cities and stars
 
@@ -82,11 +92,12 @@ file next to `api.php`.
 - The detective sees a question mark for every secret job that has not happened yet.
 - Guests always start at Rome without stars. What they win counts only until they close the page, unless they log in or
   make an account before that.
-- **Surprises**: once in every round fog comes to Venice, it rains in London (umbrellas hide the faces), and a waltz mixes everybody
-  up in Vienna. The spy does no job while it lasts. How many steps it lasts is `surprise` in `LEVELS`, and which city has which
+- **Surprises**: once in every round, right after an alarm, something happens that belongs to the city: fog in Venice, the lights go out
+  in Paris, umbrellas in London, bicycles in Amsterdam, time runs backwards in Berlin, the Golem stands in the way in Prague, a waltz
+  in Vienna, and the same hat for everybody in Athens. Rome has none. The spy does no job while it lasts. How many steps it lasts is `surprise` in `LEVELS`, and which city has which
   is `surprise` in `STAGES`, both in `app/Crowd.php` and the `assets`. The texts are `surprises` in `assets/words.js`.
-- How hard the levels are is in `LEVELS`, in `app/Crowd.php` and `assets/game.js`. Change the number of people and the
-  speed (`beat`) in both files.
+- How hard the levels are is in `LEVELS`, in `app/Crowd.php` and `assets/game.js`. Change the number of people, the
+  speed (`beat`) and how late the alarm is (`late`) in both files. More people makes a round longer, not harder.
 
 ## Sharing
 

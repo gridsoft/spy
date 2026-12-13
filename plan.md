@@ -2,14 +2,14 @@
 
 Goal: make the game more fun, and give people a reason to come back tomorrow.
 
-Today every city plays the same way, and there are about 25 seconds between the spy's actions with little to do.
-Steps 1 and 2 fix that. Steps 3 to 6 bring players back and bring new ones.
+Steps 1 and 2 made every city different and gave the detective something to do all the time.
+Steps 3 to 6 bring players back and bring new ones.
 
 | Step | What | Why | Size | Status |
 |---|---|---|---|---|
 | 0 | Go online and watch people play | Learn what really bores or confuses them | small | upload is automatic once the hosting secrets are set |
-| 1 | City surprises | Every city feels new | large | Venice, London and Vienna are ready. Five cities to go |
-| 2 | Silly tourists and a speed bonus | No more dull waiting | medium | |
+| 1 | City surprises | Every city feels new | large | done: all eight cities after Rome |
+| 2 | Ask the witnesses, lose points | No more dull waiting, and something at stake | medium | done. Silly tourists are left for later |
 | 3 | Mission of the day | A reason to come back every day | large | |
 | 4 | Challenge a friend | New players for free | medium | |
 | 5 | Souvenir album | Something to collect | medium | |
@@ -35,7 +35,7 @@ After each step: test, make a new ZIP, put it online, and play it for a few days
 - [ ] Add a short privacy page, because the game stores names and emails
 - [ ] Count rounds per day and per city, without names, so we can see what people play
 
-## Step 1: city surprises
+## Step 1: city surprises (done, 13 December 2026)
 
 Once in every round something happens that belongs to the city. It lasts a few seconds. Rome has none, because people
 learn the game there.
@@ -47,8 +47,8 @@ learn the game there.
 | Paris | The lights go out | Only people near the lamps can be seen |
 | London | Rain, and umbrellas open | Umbrellas hide the faces |
 | Amsterdam | Bicycles ride through | People jump aside to another spot |
-| Berlin | The World Clock goes wrong | Everybody walks three steps backwards |
-| Prague | The Golem goes for a walk | He blocks the way and people walk around him |
+| Berlin | The World Clock goes wrong | Everybody walks backwards, the way they came |
+| Prague | The Golem goes for a walk | He stands right in front of the crowd |
 | Vienna | A waltz starts | Pairs dance and swap places |
 | Athens | It gets very hot | Everybody puts on the same sun hat |
 
@@ -60,36 +60,24 @@ Rules for every surprise:
 - No quick flashing. With "reduce motion" switched on, the surprise appears without movement.
 - Playing as the spy has the same surprises, and they help the spy hide.
 
-Work:
+The surprise begins right after an alarm, while the player wants to ask people.
 
-- [ ] `app/Crowd.php`: plan when the surprise starts and ends, and move the people in Amsterdam, Berlin, Prague and Vienna
-- [ ] `assets/game.js`, `assets/stages.js`, `style.css`: draw the nine cities' surprises
-- [ ] `assets/words.js`: one funny sentence for each, in both languages
-- [ ] The mission screen hints at it: "Careful, fog is coming!"
-- [ ] `tests/crowd.php`: no job during a surprise, nobody shares a spot, a perfect detective can still win
+## Step 2: ask the witnesses, lose points (done, 13 December 2026)
 
-**Done when** all fairness checks pass, and somebody who plays Venice after Rome says "oh, this one is different".
+More tourists only made people wait. Instead there is more to do and more to think about:
 
-Venice, London and Vienna came first (13 December 2026), with a foghorn, louder rain and The Blue Danube. If they are fun, the other five follow.
+- After every secret job the detective asks 2 people about the spy's hat, bag or sunglasses. Only the spy lies, so two
+  opposite answers mean that one of the two is the spy.
+- About 10 seconds between alarms instead of 25.
+- Normal and Expert: the alarm comes late, so it matters who *was* there.
+- A lost round, or one left in the middle, takes points away. Never below 0.
 
-## Step 2: silly tourists and a speed bonus
+Watch when people play: is asking understood without help, and is losing points exciting or annoying?
 
-**Silly tourists.** Between two jobs an innocent tourist does something funny: chases a pigeon, drops an ice cream, takes
-40 photos of a shoe, waves at a statue.
+Left for later, if quiet moments remain:
 
-- Shown as a small bubble above the person, never in red, so it is not mistaken for a secret job.
-- Two or three for each city, about one every 10 seconds.
-- On Hard some tourists only *look* guilty: they run away from a place or hide behind a newspaper.
-
-**Speed bonus.** Being quick already gives an extra star. This adds a point for the scoreboard: right with the first arrest, and after no more than two secret jobs: **+1 point** and "Lightning detective!".
-Only from the second job on, because before that it would be pure guessing.
-
-- [ ] `app/Crowd.php` plans who is silly and when. The spy can be silly too, so it gives nothing away
-- [ ] `app/Server.php` counts the bonus, and the rules and scoreboard text explain it
-- [ ] Texts in both languages
-- [ ] `tests/crowd.php` and `tests/accounts.js`: the bonus is counted once and cannot be cheated
-
-**Done when** there is something to smile at in every quiet moment.
+- [ ] **Silly tourists**: an innocent tourist chases a pigeon or takes 40 photos of a shoe, as a small bubble above the person, never in red.
+      `app/Crowd.php` plans it, and the spy can be silly too, so it gives nothing away
 
 ## Step 3: mission of the day
 
@@ -156,10 +144,9 @@ We continue with the suggestion unless you choose something else.
 
 | Question | Suggestion |
 |---|---|
-| Does the speed bonus change the main scoreboard? | Yes, +1 point |
 | Does the mission of the day give points? | Yes, the same as a normal round, once a day |
 | Must people have an account for the mission of the day? | Yes |
-| Start the scoreboard from zero when the bonus comes? | No |
+| Does a lost round of the mission of the day take points? | No, there is only one try |
 
 ## How we know it works
 

@@ -48,7 +48,7 @@ async function startRound() {
   const { all } = layOut(game.S);
   place(game, all, Object.fromEntries(Object.entries(answer.places).map(([id, [r, c]]) => [id, { r, c }])));
   const first = game.steps.shift();
-  game.people.forEach((p, i) => { [p.r, p.c] = first.p[i]; });
+  game.people = answer.looks.map((look, id) => ({ id, look: lookOf(look), r: first.p[id][0], c: first.p[id][1] }));
   build();
   paint();
   drawHead();
@@ -92,6 +92,7 @@ async function finale() {
   if (answer.error) { home(); return; }
   step();
   game.spy = answer.spy;
+  game.lost = answer.lost;
   game.over = 'escaped';
   show();
 }
@@ -115,6 +116,7 @@ async function accuse(id) {
   game.event = null;
   game.arrests = answer.left;
   game.won = answer.points;
+  game.lost = answer.lost;
   game.firstTry = answer.firstTry;
   if (answer.right) {
     game.stars = answer.stars;
@@ -133,13 +135,34 @@ async function accuse(id) {
   show();
 }
 
+/** What leaving now costs: a round left after the first alarm is a lost one. */
+const stake = () => (me && g.round && g.mode === 'detective' && !g.over && g.done.length ? Math.min(me.points, worth(level) / 2) : 0);
+
+/** The ✕ of a round. When it costs points it has to be tapped twice. */
+async function leave() {
+  const game = g, cost = stake();
+  if (cost && !game.leaving) {
+    game.leaving = cost;
+    surprise();
+    setTimeout(() => { game.leaving = 0; if (g === game) surprise(); }, 3500);
+    return;
+  }
+  home();
+  if (me && game.round && !game.over) {
+    await ask('quit', { round: game.round });
+    refreshLinks();
+  }
+}
+
 const amount = (n) => `${n} ${T.points(n)}`;
 
 /** On the result screen: what you won, or a reason to make an account. */
 function addResult() {
   const p = add('p', '', panel);
-  const won = g.over === 'caught' ? `+${amount(g.won)}${g.firstTry ? ' ' + T.firstTry : ''}` : '';
-  add('b', '', p).textContent = won;
+  const won = g.over === 'caught' ? `+${amount(g.won)}${g.firstTry ? ' ' + T.firstTry : ''}` : g.lost ? `−${amount(g.lost)}` : '';
+  const b = add('b', '', p);
+  b.textContent = won;
+  if (g.lost) b.className = 'lost';
   if (me) {
     p.append(`${won ? '. ' : ''}${T.total}: ${amount(me.points)}. ${me.points ? T.place(me.place) : T.noPlace}`);
     addShare(btn(T.board, 'line', openBoard));

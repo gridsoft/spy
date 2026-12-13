@@ -6,18 +6,18 @@
  * A stage is only a recipe. Every round picks new spots for the places and a
  * new number of jobs, so no two rounds look the same. The numbers must match
  * app/Crowd.php, which does the same for the rounds that count. surprise is what
- * happens once in every round there: fog, umbrellas or a waltz.
+ * happens once in every round there, right after an alarm.
  */
 const STAGES = [
   { id: 'rome',   cols: 5, rows: 7, more: 0, jobs: [3, 3], exit: 'scooter', places: ['gelato', 'column', 'fountain', 'cafe'], sky: '#8ed4e6', sign: 'colosseum' },
-  { id: 'venice', cols: 6, rows: 7, more: 2, jobs: [2, 4], exit: 'gondola', surprise: 'fog', places: ['belltower', 'masks', 'glass', 'telescope', 'fish'], sky: '#ffb07a', sign: 'gondola' },
-  { id: 'paris',  cols: 6, rows: 7, more: 3, jobs: [2, 5], exit: 'metro',   places: ['tickets', 'clock', 'bakery', 'easel', 'bench', 'poster'], sky: '#2c2a5e', sign: 'eiffel' },
-  { id: 'london', cols: 6, rows: 7, more: 4, jobs: [3, 4], exit: 'bus', surprise: 'umbrellas', places: ['phonebox', 'guard', 'tea', 'raven', 'sherlock'], sky: '#a9bccb', sign: 'bigben' },
-  { id: 'amsterdam', cols: 6, rows: 7, more: 4, jobs: [2, 5], exit: 'bike', places: ['tulips', 'cheese', 'windmill', 'clogs', 'sunflowers', 'catboat'], sky: '#9fe0ee', sign: 'canalhouse' },
-  { id: 'berlin', cols: 6, rows: 7, more: 5, jobs: [3, 5], exit: 'balloon', places: ['wall', 'bear', 'sausage', 'trabant', 'worldclock', 'checkpoint'], sky: '#ffd98a', sign: 'gate' },
-  { id: 'prague', cols: 6, rows: 7, more: 5, jobs: [3, 5], exit: 'tram',     places: ['astroclock', 'golem', 'puppets', 'robot', 'pastry', 'knight'], sky: '#f6c3a6', sign: 'charlesbridge' },
-  { id: 'vienna', cols: 6, rows: 7, more: 5, jobs: [2, 5], exit: 'carriage', surprise: 'waltz', places: ['cake', 'piano', 'strauss', 'horse', 'wheel', 'snowglobe'], sky: '#cfe6f2', sign: 'schonbrunn' },
-  { id: 'athens', cols: 6, rows: 7, more: 5, jobs: [3, 6], exit: 'ferry',    places: ['owl', 'vase', 'socrates', 'olive', 'podium', 'gears'], sky: '#7cc4ee', sign: 'parthenon' },
+  { id: 'venice', cols: 6, rows: 7, more: 1, jobs: [2, 4], exit: 'gondola', surprise: 'fog', places: ['belltower', 'masks', 'glass', 'telescope', 'fish'], sky: '#ffb07a', sign: 'gondola' },
+  { id: 'paris',  cols: 6, rows: 7, more: 1, jobs: [2, 5], exit: 'metro', surprise: 'lights',   places: ['tickets', 'clock', 'bakery', 'easel', 'bench', 'poster'], sky: '#2c2a5e', sign: 'eiffel' },
+  { id: 'london', cols: 6, rows: 7, more: 2, jobs: [3, 4], exit: 'bus', surprise: 'umbrellas', places: ['phonebox', 'guard', 'tea', 'raven', 'sherlock'], sky: '#a9bccb', sign: 'bigben' },
+  { id: 'amsterdam', cols: 6, rows: 7, more: 2, jobs: [2, 5], exit: 'bike', surprise: 'bikes', places: ['tulips', 'cheese', 'windmill', 'clogs', 'sunflowers', 'catboat'], sky: '#9fe0ee', sign: 'canalhouse' },
+  { id: 'berlin', cols: 6, rows: 7, more: 2, jobs: [3, 5], exit: 'balloon', surprise: 'backwards', places: ['wall', 'bear', 'sausage', 'trabant', 'worldclock', 'checkpoint'], sky: '#ffd98a', sign: 'gate' },
+  { id: 'prague', cols: 6, rows: 7, more: 3, jobs: [3, 5], exit: 'tram', surprise: 'golem',     places: ['astroclock', 'golem', 'puppets', 'robot', 'pastry', 'knight'], sky: '#f6c3a6', sign: 'charlesbridge' },
+  { id: 'vienna', cols: 6, rows: 7, more: 3, jobs: [2, 5], exit: 'carriage', surprise: 'waltz', places: ['cake', 'piano', 'strauss', 'horse', 'wheel', 'snowglobe'], sky: '#cfe6f2', sign: 'schonbrunn' },
+  { id: 'athens', cols: 6, rows: 7, more: 3, jobs: [3, 6], exit: 'ferry', surprise: 'hats',    places: ['owl', 'vase', 'socrates', 'olive', 'podium', 'gears'], sky: '#7cc4ee', sign: 'parthenon' },
 ];
 
 const SHADE = (rx) => `<ellipse cx="30" cy="75" rx="${rx}" ry="4" fill="#33203a" opacity=".16"/>`;
@@ -247,3 +247,13 @@ STAGES[8].scene = sceneOf('#7cc4ee', STAGES[8].skyline, '<path fill="#e8d3a8" d=
   + inScene(ART.parthenon, 210, 0, 144, 124, '0 8 60 70')
   + `<g ${LINE}><g transform="rotate(-16 172 126)"><path d="M164 74h16v48h-16z" fill="#fff8ee"/><path d="M160 66h24v8h-24zM160 122h24v7h-24z" fill="#f2ead8"/><path d="M169.5 79v38M175 79v38" stroke="#cbbd9f" stroke-width="2"/></g><g transform="rotate(0 200 136)"><path d="M192 84h16v48h-16z" fill="#fff8ee"/><path d="M188 76h24v8h-24zM188 132h24v7h-24z" fill="#f2ead8"/><path d="M197.5 89v38M203 89v38" stroke="#cbbd9f" stroke-width="2"/></g><g transform="rotate(12 230 130)"><path d="M222 78h16v48h-16z" fill="#fff8ee"/><path d="M218 70h24v8h-24zM218 126h24v7h-24z" fill="#f2ead8"/><path d="M227.5 83v38M233 83v38" stroke="#cbbd9f" stroke-width="2"/></g></g>`
   + `<g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M6 74h30M-2 96h30M8 118h26"/></g><g ${LINE}><circle cx="94" cy="96" r="44" fill="#8f2f5a"/></g><path d="M62 88q6-22 28-25" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/><g fill="#33203a"><circle cx="104" cy="76" r="5.500"/><circle cx="119" cy="84" r="5.500"/><circle cx="104" cy="93" r="5.500"/></g>`);
+
+// ---------------------------------------------------------------- surprises
+// Paris at night without electricity. Only the lamps of the cafés are still on.
+STAGES[2].ambient += '<div class="night"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#0f0d2b" fill-rule="evenodd" d="M-40-40h180v180h-180z'
+  + [[22, 20], [74, 36], [28, 62], [78, 84]].map(([x, y]) => `M${x - 17} ${y}a17 14 0 1 0 34 0a17 14 0 1 0-34 0z`).join('') + '"/>'
+  + [[22, 20], [74, 36], [28, 62], [78, 84]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="17" ry="14" fill="#ffe08a" opacity=".28"/>`).join('') + '</svg></div>';
+// Berlin: the World Clock turns the wrong way
+STAGES[5].ambient += '<div class="rewind"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#fff8ee" stroke="#33203a" stroke-width="6"/><path d="M50 12v8M50 80v8M12 50h8M80 50h8" stroke="#33203a" stroke-width="5" stroke-linecap="round"/><g class="hand"><path d="M50 50V20" stroke="#33203a" stroke-width="6" stroke-linecap="round"/></g><g class="hand slow"><path d="M50 50h20" stroke="#d62f2f" stroke-width="7" stroke-linecap="round"/></g><circle cx="50" cy="50" r="5" fill="#33203a"/></svg></div>';
+// Prague: the Golem goes for a walk, right in front of you
+STAGES[6].ambient += `<div class="giant"><svg viewBox="0 0 60 80" aria-hidden="true">${ART.golem}</svg></div>`;

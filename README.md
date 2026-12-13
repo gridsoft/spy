@@ -179,6 +179,17 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 - The level is `DAILY_LEVEL` in `app/Server.php`. The rounds are kept in `spy_daily` and the results in `spy_daily_results`.
   After a change to how rounds are written (`app/Crowd.php`), empty `spy_daily` and the next player makes a new one.
 
+## Rooms with friends
+
+- A player with an account makes a room, gives it a name and chooses how long it lasts: a day, a week or a month. Then friends are invited
+  with a link (Viber, WhatsApp and others) or with the six-digit number of the room. Everybody in the room needs an account.
+- **Everybody starts from 0** when they come in. Every point won in the game counts, also in the mission of the day. Lost points count too,
+  but never below 0. Challenges give no points, so they do not count.
+- When the time is over, the best three stay on the podium for 30 days. The owner can start again with the same people, from 0.
+- A room holds 30 players, and a player can be in 5 rooms that still run. When the owner leaves, the room goes to the next one who came in.
+- Only people in the room see its results. Somebody with the number sees the name of the room and of the owner before coming in.
+- The rules are in `app/Rooms.php`, and the tables are `spy_rooms` and `spy_room_players`.
+
 ## Invite a friend
 
 - A plain invitation, without playing first: on the first page, the icon at the top of the map, and the account page.
@@ -206,11 +217,13 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 | `spy-site/app/config.server.sample.php` | Sample of your website settings |
 | `spy-site/app/Crowd.php` | Makes the rounds: levels, stages, points |
 | `spy-site/app/Server.php` | Accounts, rounds and the scoreboard |
+| `spy-site/app/Rooms.php` | Rooms with friends: who is in, and who leads |
 | `spy-site/app/Mail.php` | The "forgotten password" letter |
 | `spy-site/assets/words.js` | Every text: the funny jobs, the true stories, and the names of the 30 cities |
 | `spy-site/assets/share.js`, `spy-site/share.php` | Sharing results on Instagram and Facebook |
 | `spy-site/assets/don.js` | Don Mustachio at the end of a round, and his postcards |
 | `spy-site/assets/album.js` | The souvenir album |
+| `spy-site/assets/rooms.js` | Rooms with friends. Their link goes through `share.php` too |
 | `spy-site/assets/daily.js` | The mission of the day. Its link goes through `share.php` too |
 | `spy-site/assets/dare.js` | Challenge a friend. The link goes through `share.php` too |
 | `spy-site/assets/intro.js` | The first page: the story as a comic, and "How to play" |

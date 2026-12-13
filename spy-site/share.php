@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * The link people share. Facebook, Viber and others read the title and picture
  * from here, and everybody who opens it goes straight on to the game.
- * ?c=city&s=stars is a result, ?k=... is a challenge to a friend, ?d=1 is the mission of the day, ?i=1 an invitation.
+ * ?c=city&s=stars is a result, ?k=... is a challenge to a friend, ?d=1 is the mission of the day, ?i=1 an invitation, ?r=... a room.
  */
 ini_set('display_errors', '0');
 $config = require __DIR__ . '/app/config.php';
@@ -30,6 +30,19 @@ if ($dare !== '') {
         $it = (new Server($config))->showDare(null, $dare)['dare'];
         [$city, $stars, $friend, $known] = [$it['stage'], $it['stars'], $it['name'], true];
     } catch (Throwable $e) {
+        if (!$e instanceof PlayerError) {
+            error_log('Spy game: ' . $e->getMessage());
+        }
+    }
+}
+$room = $dare === '' && is_string($_GET['r'] ?? null) && preg_match('/^\d{6}$/', $_GET['r']) ? $_GET['r'] : '';
+$roomName = null;
+if ($room !== '') {
+    require __DIR__ . '/app/Crowd.php';
+    require __DIR__ . '/app/Server.php';
+    try {
+        $roomName = (new Server($config))->showRoom(null, $room)['room']['name'];
+    } catch (Throwable $e) { // the game tells what is wrong with it
         if (!$e instanceof PlayerError) {
             error_log('Spy game: ' . $e->getMessage());
         }
@@ -75,8 +88,13 @@ if ($invite) {
     $about = $lang === 'en' ? 'Don Mustachio wants to steal the world! Find him among the tourists. Free, on your phone.'
         : 'Дон Мустаќо сака да го украде светот! Најди го меѓу туристите. Бесплатно, на телефон.';
 }
-$query = $dare !== '' ? "k=$dare&l=$lang" : ($daily ? "d=1&l=$lang" : ($invite ? "i=1&l=$lang" : "c=$city&s=$stars&l=$lang"));
-$game = './' . ($dare !== '' ? "#dare=$dare-$lang" : ($daily ? "#daily-$lang" : ($invite ? "#hello-$lang" : '')));
+if ($room !== '') {
+    $title = $lang === 'en' ? 'Come into our room' . ($roomName === null ? '!' : ": $roomName") : 'Влези во нашата соба' . ($roomName === null ? '!' : ": $roomName");
+    $about = $lang === 'en' ? 'Who will win the most points? Find Don Mustachio among the tourists. Free, on your phone.'
+        : 'Кој ќе освои најмногу поени? Најди го Дон Мустаќо меѓу туристите. Бесплатно, на телефон.';
+}
+$query = $dare !== '' ? "k=$dare&l=$lang" : ($room !== '' ? "r=$room&l=$lang" : ($daily ? "d=1&l=$lang" : ($invite ? "i=1&l=$lang" : "c=$city&s=$stars&l=$lang")));
+$game = './' . ($dare !== '' ? "#dare=$dare-$lang" : ($room !== '' ? "#room=$room-$lang" : ($daily ? "#daily-$lang" : ($invite ? "#hello-$lang" : ''))));
 $picture = "assets/share/$city-$stars.jpg";
 if ($name === null || !is_file(__DIR__ . '/' . $picture)) {
     $picture = 'assets/share/game.jpg';

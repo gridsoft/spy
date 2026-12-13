@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/Rooms.php';
 
 /** Something the player should be told. The message is a key in assets/words.js. */
 class PlayerError extends Exception
@@ -9,6 +10,8 @@ class PlayerError extends Exception
 /** Accounts, rounds and the scoreboard. */
 class Server
 {
+    use Rooms;
+
     const COOKIE = 'spy_login';
     const LOGIN_DAYS = 180;
     const ARRESTS = 2;
@@ -162,6 +165,7 @@ class Server
             KEY user_id (user_id, day),
             FOREIGN KEY (user_id) REFERENCES spy_users (id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        $this->createRooms();
         $this->db->exec('CREATE TABLE IF NOT EXISTS spy_dares (
             id CHAR(12) CHARACTER SET ascii NOT NULL PRIMARY KEY,
             round CHAR(32) CHARACTER SET ascii NOT NULL UNIQUE,
@@ -220,6 +224,7 @@ class Server
             'stars'  => (object)$this->stars((int)$user['id']),
             'stickers' => $this->stickers((int)$user['id']),
             'daily'  => $this->dailyState((int)$user['id']),
+            'rooms'  => $this->myRooms((int)$user['id']),
         ];
     }
 
@@ -250,6 +255,7 @@ class Server
         $this->run('SELECT 1 FROM spy_stars LIMIT 1'); // an older database is upgraded here, before the name is taken
         $this->run('SELECT 1 FROM spy_stickers LIMIT 1');
         $this->run('SELECT 1 FROM spy_daily_results LIMIT 1');
+        $this->run('SELECT 1 FROM spy_room_players LIMIT 1');
         $this->limit('register', 30, 3600);
         try {
             $this->run('INSERT INTO spy_users (name, name_key, password, email, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -617,6 +623,7 @@ class Server
         $has = (int)$this->run('SELECT points FROM spy_users WHERE id = ? FOR UPDATE', [$round['user_id']])->fetchColumn();
         $lost = min($has, (int)$round['points']);
         $this->run('UPDATE spy_users SET points = points - ? WHERE id = ?', [$lost, $round['user_id']]);
+        $this->scoreRooms((int)$round['user_id'], -$lost);
         return $lost;
     }
 
@@ -649,6 +656,7 @@ class Server
             if ($right && $user) {
                 $this->run('UPDATE spy_users SET points = points + ?, caught = caught + 1, caught_at = ? WHERE id = ?',
                     [$points, time(), $user['id']]);
+                $this->scoreRooms((int)$user['id'], $points, 1);
             }
             $answer = ['right' => $right, 'left' => $left, 'points' => $points, 'firstTry' => $right && $firstTry, 'spy' => $over ? $plan['spy'] : null, 'lost' => $over && !$right ? $this->lose($round) : 0, 'sec' => self::seconds($plan, $step)];
             if ($right) {
@@ -858,7 +866,7 @@ class Server
      */
     public function board(?array $user, int $from = 0, bool $focus = false): array
     {
-        $this->run('SELECT 1 FROM spy_daily_results LIMIT 1'); // the first thing every page asks for, so an older database is upgraded here
+        $this->run('SELECT 1 FROM spy_room_players LIMIT 1'); // the newest table. Every page asks for this first, so an older database is upgraded here
         $players = (int)$this->run('SELECT COUNT(*) FROM spy_users')->fetchColumn();
         if ($focus) {
             $from = $user ? $this->place($user) - 1 - intdiv(self::BOARD_PAGE, 2) : 0;

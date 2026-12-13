@@ -261,6 +261,37 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('an invitation opens the game in its language', /#hello-en/.test(hello) && hello.includes('Come and play'));
   check('a card for the link', /#daily-en/.test(await (await fetch(URL_ + 'share.php?d=1&l=en')).text()));
 
+  // Rooms: friends start from 0, and every point counts
+  {
+  check('a room needs an account', (await guest('newroom', { name: 'Friends', days: 7 })).error === 'needLogin' && (await guest('joinroom', { room: '123456' })).error === 'needLogin');
+  check('a room needs a decent name', (await a('newroom', { name: '<b>', days: 7 })).error === 'badRoom' && (await a('newroom', { name: ' ', days: 7 })).error === 'badRoom');
+  check('only the three lengths', (await a('newroom', { name: 'Friends', days: 400 })).error === 'server');
+  const made = await a('newroom', { name: '  Друштво  ' + run + ' ', days: 7 }), room = made.room?.code;
+  check('a room has a number and a name', /^\d{6}$/.test(room) && made.room.name === 'Друштво ' + run && made.room.owner === true && made.me.rooms[0].code === room, made);
+  const look = await guest('room', { room });
+  check('outside you see who invites, but no results', look.room?.host === A && look.room.players === 1 && look.room.member === false && look.room.board === undefined, look);
+  check('a wrong number', (await b('joinroom', { room: '000000' })).error === 'noRoom' && (await b('room', { room: "1' OR 1" })).error === 'noRoom');
+  const inside = await b('joinroom', { room });
+  check('everybody starts from 0', inside.room?.players === 2 && inside.room.owner === false && inside.room.board.every((r) => r.points === 0), inside);
+  check('coming in twice is once', (await b('joinroom', { room })).room.players === 2);
+  const had = (await a('me')).me.points, r1 = await watch(a, 'relaxed', 2);
+  let right = {};
+  for (const person of r1.suspects.slice(0, 2)) { right = await a('arrest', { round: r1.id, person, step: r1.step }); if (right.right) break; }
+  const then = right.me;
+  check('points count in the room', !right.right || (then.rooms[0].points === right.points && then.points === had + right.points && then.rooms[0].place === 1), [right.points, then?.rooms]);
+  const r2 = await watch(a, 'relaxed', 1);
+  for (const person of r2.round.looks.map((_, i) => i).filter((i) => !r2.suspects.includes(i)).slice(0, 2)) right = await a('arrest', { round: r2.id, person, step: r2.step });
+  check('lost points count too, but never below 0', right.lost > 0 && right.me.rooms[0].points === Math.max(0, then.rooms[0].points - right.lost), right);
+  check('it cannot start again before the end', (await a('restartroom', { room })).error === 'roomOver');
+  for (let i = 0; i < 4; i++) await a('newroom', { name: 'Room ' + i, days: 1 });
+  check('five rooms at most', (await a('newroom', { name: 'Room 6', days: 1 })).error === 'manyRooms' && (await a('me')).me.rooms.length === 5);
+  const door = await (await fetch(URL_ + 'share.php?l=en&r=' + room)).text();
+  check('the link has a card with the name of the room', door.includes('Come into our room: Друштво ' + run) && door.includes('#room=' + room + '-en'));
+  await a('leaveroom', { room });
+  const later = await b('room', { room });
+  check('when the owner leaves, the next one looks after the room', later.room?.players === 1 && later.room.owner === true, later);
+  }
+
   // Leaving
   check('log out', (await a('logout')).me === null && (await a('me')).me === null);
   check('log in again', (await a('login', { name: A.toLowerCase(), password: 'correct horse' })).me?.name === A);

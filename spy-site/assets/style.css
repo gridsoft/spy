@@ -661,7 +661,42 @@ header .invite svg{display:block;width:100%;height:100%}
 .doors button{font-size:13px}
 .doors span{white-space:normal}
 .doors button:last-child span{width:0;min-width:100%;white-space:nowrap}
-#links button:nth-child(2){max-width:calc(50% - 8px)}
 @media(max-width:389px){header h1{font-size:20px}header .invite,header .music{width:38px}header .invite{padding:8px 3px}.doors{gap:5px}.doors button{font-size:12px;padding-inline:2px}}
 @media(max-width:350px){header h1{font-size:18px}.doors button{font-size:11.5px}}
 @media(orientation:landscape) and (max-height:500px){.doors{gap:5px}.doors button{font-size:11.5px;padding-inline:2px}}
+/* rooms with friends */
+#stage>#links{display:block}
+#links>div{display:flex;justify-content:space-between;gap:8px}
+#links>div+div{margin-top:8px}
+#links button{flex:none;max-width:none}
+#links>div:first-child button:last-child{flex:0 1 auto;min-width:0}
+.sheet.room .page>.plain:last-child{align-self:center;min-height:40px;padding:4px 16px;font-size:15px}
+.sheet .one{display:flex;align-items:center;gap:11px;padding:8px 14px 8px 10px;text-align:left;background:#fff}
+.sheet .one svg{flex:none;width:38px;height:38px}
+.sheet .one span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.sheet .one b{display:block;font-weight:900}
+.sheet .one small{font-size:14px;font-weight:600;color:#5d4863}
+.sheet .one strong{font-size:22px;font-weight:900}
+.sheet .one.over{opacity:.75}
+.room h2{margin:0;font-size:25px;line-height:1.1;font-weight:900;overflow-wrap:anywhere}
+.room .facts{display:flex;flex-wrap:wrap;gap:7px}
+.room .facts b{padding:3px 11px;border:3px solid var(--ink);border-radius:20px;background:#fff;font-size:15px;font-weight:800;white-space:nowrap}
+.room .choice{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:-8px}
+.room .choice button{min-height:50px;font-size:16px;padding:4px}
+.room .choice [aria-pressed=true]{background:var(--sun);font-weight:900}
+.room form p{margin:0}
+.room .host{align-self:center;width:120px;margin:6px 0}
+.room .host svg{display:block;width:100%}
+.room .foot .plain{font-size:16px;padding:6px}
+footer .inroom{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 12px 4px 8px;background:#fff;text-align:left;font-size:15px;font-weight:600;line-height:1.2}
+footer .inroom svg{flex:none;width:28px;height:28px}
+footer .inroom span{min-width:0;overflow-wrap:anywhere}
+footer .inroom b{font-weight:900}
+footer .inroom em{font-style:normal}
+@media(max-width:430px){#links button{font-size:14px;gap:5px;padding:2px 10px 2px 5px}#links svg{width:27px;height:27px}}
+@media(max-width:389px){#stage>#links{padding-inline:8px}#links>div{gap:5px}#links button{font-size:13.5px;gap:4px;padding:2px 8px 2px 4px}#links svg{width:26px;height:26px}}
+@media(max-width:350px){#links .rooms span{display:none}#links .rooms{padding:2px 6px}}
+@media(max-height:700px) and (orientation:portrait){footer .inroom{min-height:38px;font-size:14px;padding-block:2px}footer .inroom svg{width:24px;height:24px}footer .inroom span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#panel:has(.inroom) :is(.gamelink,.way small){display:none}}
+@media(max-height:600px) and (orientation:portrait){#panel:has(.inroom){gap:6px}#panel:has(.inroom) .got :is(i,em,u){display:none}#panel:has(.inroom) .got{padding-block:2px;min-height:34px}}
+@media(max-height:700px){.room .host{width:80px;margin:0}}
+@media(orientation:landscape) and (max-height:500px){.room .host{display:none}}

@@ -16,6 +16,7 @@ Step 5 gives people something to collect. Steps 3 and 6 bring players back.
 | 4 | Challenge a friend | New players for free | medium | ✅ done |
 | 5 | Souvenir album | Something to collect | medium | ✅ done |
 | 6 | Don Mustachio comes alive | More laughs | small | ✅ done |
+| 6b | Rooms with friends, and a plain invitation | Friends bring friends | medium | ✅ done |
 | 7 | Istanbul, Cairo, Petra | More to discover | large | ⬜ **next** |
 
 After each step: test, push to `main` (GitHub puts it online), and play it for a few days before starting the next step.
@@ -141,6 +142,15 @@ in the nine cities.
 - [x] He remembers: "You again?!" after three catches in one city
 
 All sounds follow the music button.
+
+## Step 6b: rooms with friends (done, 13 December 2026)
+
+Asked for along the way: friends in one room see who wins the most points. `README.md` tells the rules.
+
+- [x] Making a room, coming in by link or by number, the podium when the time is over, and starting again
+- [x] The place in the room on the result screen after every round
+- [x] "Invite a friend", a plain invitation to the game
+- [ ] Try a room with real friends for a few days, and see if they come back for it
 
 ## Step 7: three more cities
 

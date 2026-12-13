@@ -64,6 +64,16 @@ function handle(Server $server, array $in): array
             return $server->showDare($user, $text('dare')) + ['me' => $server->profile($user)];
         case 'daily':
             return $server->daily($user) + ['me' => $server->profile($user)];
+        case 'room':
+            return $server->showRoom($user, $text('room')) + ['me' => $server->profile($user)];
+        case 'newroom':
+            return $server->newRoom($user, $text('name'), $number('days')) + ['me' => $server->profile($user)];
+        case 'joinroom':
+            return $server->joinRoom($user, $text('room')) + ['me' => $server->profile($user)];
+        case 'leaveroom':
+            return $server->leaveRoom($user, $text('room')) + ['me' => $server->profile($user)];
+        case 'restartroom':
+            return $server->restartRoom($user, $text('room')) + ['me' => $server->profile($user)];
         case 'start':
             if (($in['daily'] ?? null) === true) {
                 return $server->startDaily($user) + ['me' => $server->profile($server->user())];

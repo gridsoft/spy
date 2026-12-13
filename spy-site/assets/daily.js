@@ -121,6 +121,8 @@ const Daily = (() => {
     if (flame()) now.append(` 🔥 ${D.streak(me.daily.streak)}`);
     now.hidden = !now.textContent;
     share.disabled = false;
+    const room = Rooms.line();
+    if (room) row.before(room);
     share.addEventListener('click', () => tell(d));
   }
 

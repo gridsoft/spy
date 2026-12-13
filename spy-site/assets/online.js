@@ -172,6 +172,8 @@ function addResult() {
     p.append(`${won ? '. ' : ''}${T.guest}`);
     p.append(' ', btn(T.login, 'inline', () => openForm('login')));
   }
+  const room = Rooms.line();
+  if (room) panel.append(room);
   addShare(Dare.button());
 }
 
@@ -222,19 +224,22 @@ function leaveSheet() {
 function addLinks() {
   const row = add('div', '', stage);
   row.id = 'links';
-  row.append(btn('', '', openBoard), btn('', '', () => (me ? openAccount() : openForm('login'))), btn('', 'book', () => Album.open(stageNo)), btn('', '', Daily.open));
+  add('div', '', row).append(btn('', '', openBoard), btn('', 'rooms', Rooms.open), btn('', '', () => (me ? openAccount() : openForm('login'))));
+  add('div', '', row).append(btn('', 'book', () => Album.open(stageNo)), btn('', '', Daily.open));
   refreshLinks();
 }
 function refreshLinks() {
   Intro.refresh();
   const row = $('links');
   if (!row) return;
-  row.firstChild.innerHTML = CUP + '<span></span>';
-  const [, account, book, day] = row.children;
+  const [board, rooms, account, book, day] = row.querySelectorAll('button');
+  board.innerHTML = CUP + '<span></span>';
+  rooms.innerHTML = `${Rooms.ICON}<span>${T.room.short}</span>`;
+  rooms.setAttribute('aria-label', T.room.name);
   Daily.dress(day);
   account.innerHTML = (me ? cartoon(me.name, true) : PERSON) + '<span></span>';
   book.innerHTML = Album.ICON + '<span></span>';
-  row.firstChild.lastChild.textContent = T.board;
+  board.lastChild.textContent = T.board;
   account.lastChild.textContent = me ? me.name : T.login;
   book.lastChild.innerHTML = `<b>${T.album.name}</b> ${Album.count()}/${Album.ALL}`;
   book.setAttribute('aria-label', T.album.name);
@@ -304,6 +309,10 @@ async function openBoard() {
   says.className = 'says';
   add('p', '', says).textContent = !answer.best.length ? T.emptyBoard : !me ? T.guest : me.points ? `${T.place(me.place)} ${T.total}: ${amount(me.points)}.` : T.noPlace;
   podium(page, answer.best);
+
+  const friends = btn('', 'one', Rooms.open);
+  friends.innerHTML = `${Rooms.ICON}<span><b>${T.room.name}</b><small>${T.room.short2}</small></span>`;
+  page.append(friends);
 
   // All players. A long ranking comes in parts: first the part around you, the rest while scrolling.
   const title = add('h2', '', page);
@@ -426,7 +435,7 @@ function sending(page, form, label, action, data, done, look = 'go') {
     if (answer.error) {
       wrong.textContent = problem(answer.error);
       wrong.scrollIntoView({ block: 'nearest' });
-    } else done();
+    } else done(answer);
   });
 }
 function passwordField(form, isNew, label = T.password) {
@@ -515,7 +524,7 @@ async function openAccount() {
   add('p', '', page).textContent = `${T.caughtTotal(me.caught)}. ${T.playedTotal(me.played)}. ${me.points ? T.place(me.place) : T.noPlace}`;
   add('p', '', page).textContent = T.stars(STAGES.reduce((sum, _, i) => sum + starsOf(i + 1), 0)) + '.';
   if (me.email) add('p', '', page).textContent = `${T.email}: ${me.email}`;
-  page.append(btn(T.board, 'go', openBoard), btn(`${T.album.name} ${Album.count()}/${Album.ALL}`, '', () => Album.open(stageNo)), btn(T.invite.name, '', Dare.invite), btn(me.email ? T.changeEmail : T.addEmail, '', openEmail), btn(T.logout, '', async () => {
+  page.append(btn(T.board, 'go', openBoard), btn(`${T.album.name} ${Album.count()}/${Album.ALL}`, '', () => Album.open(stageNo)), btn(T.room.name, '', Rooms.open), btn(T.invite.name, '', Dare.invite), btn(me.email ? T.changeEmail : T.addEmail, '', openEmail), btn(T.logout, '', async () => {
     const answer = await ask('logout');
     if (!answer.error) leaveSheet();
   }), btn(T.remove, 'plain', openRemove));
@@ -533,15 +542,15 @@ function openRemove() {
 home();
 const token = resetLink();
 Intro.show();
-const dared = Dare.link(), daily = Daily.link();
-if (Dare.hello() || dared || daily) Intro.show(); // maybe in another language now
-if (token) openReset(token); else if (dared) Dare.open(dared); else if (daily) Daily.open();
+const dared = Dare.link(), daily = Daily.link(), room = Rooms.link();
+if (Dare.hello() || dared || daily || room) Intro.show(); // maybe in another language now
+if (token) openReset(token); else if (dared) Dare.open(dared); else if (daily) Daily.open(); else if (room) Rooms.show(room);
 ask('board').then(() => { // now we know who is playing
   if (g.mode === 'map') home();
   Intro.refresh();
 });
 addEventListener('hashchange', () => {
-  const again = resetLink(), dare = Dare.link(), day = Daily.link();
-  if (again || dare || day) home();
-  if (again) openReset(again); else if (dare) Dare.open(dare); else if (day) Daily.open();
+  const again = resetLink(), dare = Dare.link(), day = Daily.link(), friends = Rooms.link();
+  if (again || dare || day || friends) home();
+  if (again) openReset(again); else if (dare) Dare.open(dare); else if (day) Daily.open(); else if (friends) Rooms.show(friends);
 });

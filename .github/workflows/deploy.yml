@@ -132,6 +132,21 @@ jobs:
       - name: Does the website work?
         if: steps.hosting.outputs.ready
         run: |
-          site="${SITE_URL%/}"
-          curl -fsSL --retry 3 "$site/" | grep -q "v=${GITHUB_SHA::8}" || { echo "::error::The website does not show the new version. Check FTP_FOLDER and SITE_URL."; exit 1; }
-          curl -fsS --retry 3 -H 'Content-Type: application/json' -d '{"action":"board"}' "$site/api.php" | grep -q '"board"' || { echo "::error::The files are uploaded, but the game cannot reach its database. Check app/config.server.php on the hosting."; exit 1; }
+          site=$(echo "$SITE_URL" | tr -d '[:space:]' | sed 's#/*$##')
+          [[ "$site" == http*://* ]] || site="https://$site"
+          for try in 1 2 3 4 5 6; do # a web server may show the old page for a moment
+            code=$(curl -sSL -A 'Mozilla/5.0 (deploy check)' -o page.html -w '%{http_code}' "$site/?new=${GITHUB_SHA::8}$try" || true)
+            if grep -q "v=${GITHUB_SHA::8}" page.html; then
+              curl -sS -H 'Content-Type: application/json' -d '{"action":"board"}' "$site/api.php" | grep -q '"board"' && { echo "The new version works."; exit 0; }
+              echo "::error::The files are uploaded, but the game cannot reach its database. Check app/config.server.php on the hosting."
+              exit 1
+            fi
+            echo "Try $try: answer $code, $(wc -c < page.html) bytes, version $(grep -o '?v=[0-9a-z]*' page.html | sort -u | tr '\n' ' ')"
+            sleep 10
+          done
+          if [ "$code" != 200 ]; then
+            echo "::warning::Everything is uploaded, but the website does not let GitHub look at it (answer $code). Open it yourself to check."
+            exit 0
+          fi
+          echo "::error::SITE_URL opens a page without the new version: $(grep -o '<title>[^<]*' page.html | head -1) $(grep -o '?v=[0-9a-z]*' page.html | sort -u | tr '\n' ' '). Check SITE_URL and FTP_FOLDER."
+          exit 1

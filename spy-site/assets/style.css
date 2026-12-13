@@ -654,3 +654,14 @@ footer button.got.gold{background:linear-gradient(135deg,#ffe58a,#ffd23f 60%,#ff
 .daily .rest .won{fill:#ff9f1c}
 @media(max-width:350px){.daily .foot .plain{font-size:14.5px;padding-inline:2px}}
 @media(orientation:landscape) and (max-height:500px){#banner{font-size:13.5px;padding-inline:9px}}
+/* invite a friend */
+header .invite{flex:none;width:44px;height:44px;padding:5px;border:0;background:none;box-shadow:none;cursor:pointer}
+header .invite svg{display:block;width:100%;height:100%}
+.doors{grid-template-columns:repeat(4,minmax(min-content,1fr));gap:7px}
+.doors button{font-size:13px}
+.doors span{white-space:normal}
+.doors button:last-child span{width:0;min-width:100%;white-space:nowrap}
+#links button:nth-child(2){max-width:calc(50% - 8px)}
+@media(max-width:389px){header h1{font-size:20px}header .invite,header .music{width:38px}header .invite{padding:8px 3px}.doors{gap:5px}.doors button{font-size:12px;padding-inline:2px}}
+@media(max-width:350px){header h1{font-size:18px}.doors button{font-size:11.5px}}
+@media(orientation:landscape) and (max-height:500px){.doors{gap:5px}.doors button{font-size:11.5px;padding-inline:2px}}

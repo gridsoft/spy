@@ -515,7 +515,7 @@ async function openAccount() {
   add('p', '', page).textContent = `${T.caughtTotal(me.caught)}. ${T.playedTotal(me.played)}. ${me.points ? T.place(me.place) : T.noPlace}`;
   add('p', '', page).textContent = T.stars(STAGES.reduce((sum, _, i) => sum + starsOf(i + 1), 0)) + '.';
   if (me.email) add('p', '', page).textContent = `${T.email}: ${me.email}`;
-  page.append(btn(T.board, 'go', openBoard), btn(`${T.album.name} ${Album.count()}/${Album.ALL}`, '', () => Album.open(stageNo)), btn(me.email ? T.changeEmail : T.addEmail, '', openEmail), btn(T.logout, '', async () => {
+  page.append(btn(T.board, 'go', openBoard), btn(`${T.album.name} ${Album.count()}/${Album.ALL}`, '', () => Album.open(stageNo)), btn(T.invite.name, '', Dare.invite), btn(me.email ? T.changeEmail : T.addEmail, '', openEmail), btn(T.logout, '', async () => {
     const answer = await ask('logout');
     if (!answer.error) leaveSheet();
   }), btn(T.remove, 'plain', openRemove));
@@ -534,7 +534,7 @@ home();
 const token = resetLink();
 Intro.show();
 const dared = Dare.link(), daily = Daily.link();
-if (dared || daily) Intro.show(); // maybe in another language now
+if (Dare.hello() || dared || daily) Intro.show(); // maybe in another language now
 if (token) openReset(token); else if (dared) Dare.open(dared); else if (daily) Daily.open();
 ask('board').then(() => { // now we know who is playing
   if (g.mode === 'map') home();

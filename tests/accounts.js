@@ -256,6 +256,8 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   const list = (await a('daily')).daily, names = list.board.map((r) => r.name);
   check('both are on the list of today', list.players === today.players + 2 && list.mine.name === A && list.mine.stars === (caught.stars || 0) && names.includes(A) && names.includes(B) && (!caught.right || names.indexOf(A) < names.indexOf(B)), list);
   check('one day in a row', after.daily.streak === 1 && after.daily.played === true, after.daily);
+  const hello = await (await fetch(URL_ + 'share.php?i=1&l=en')).text();
+  check('an invitation opens the game in its language', /#hello-en/.test(hello) && hello.includes('Come and play'));
   check('a card for the link', /#daily-en/.test(await (await fetch(URL_ + 'share.php?d=1&l=en')).text()));
 
   // Leaving

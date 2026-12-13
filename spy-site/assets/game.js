@@ -494,7 +494,10 @@ function drawHead() {
     b.id = 'lang';
     b.setAttribute('aria-label', T.otherName);
     b.lang = T === WORDS.en ? 'mk' : 'en';
-    head.append(Music.button(), b);
+    const friend = btn('', 'invite', Dare.invite);
+    friend.innerHTML = Dare.INVITE;
+    friend.setAttribute('aria-label', T.invite.name);
+    head.append(friend, Music.button(), b);
     return;
   }
   // For the detective everything is a question mark until it happens. Their number is known only where it never changes.

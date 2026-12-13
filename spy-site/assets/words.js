@@ -216,6 +216,7 @@ const WORDS = {
       won: 'Ти победи!', lost: (name) => `${name} победи!`, draw: 'Нерешено!', back: 'Врати предизвик!', tell: 'Прати резултат', tellHint: 'Кажи му на твојот пријател како заврши!',
       result: (best, mine, yours) => `${best > 0 ? 'Те победив!' : best < 0 ? 'Ме победи!' : 'Нерешено!'} Јас: ${mine}. Ти: ${yours}.`,
     },
+    invite: { name: 'Покани пријател', hint: 'Прати го ова на пријател! Играта е бесплатна и не се инсталира.', text: 'Дон Мустаќо сака да го украде светот! Дојди да го фатиме заедно.' },
     daily: {
       name: 'Мисија на денот', rule: 'Сите ја играат истата мисија. Имаш само еден обид!', first: 'Еден обид! Гледај внимателно!',
       guest: 'Најави се за да ја играш денешната мисија. Или пробај ја вчерашната!', yesterday: 'Вчерашната', was: 'Ова беше вчерашната мисија. Најави се и играј ја денешната!',
@@ -519,6 +520,7 @@ const WORDS = {
       won: 'You win!', lost: (name) => `${name} wins!`, draw: 'A draw!', back: 'Challenge back!', tell: 'Send result', tellHint: 'Tell your friend how it ended!',
       result: (best, mine, yours) => `${best > 0 ? 'I beat you!' : best < 0 ? 'You beat me!' : 'A draw!'} Me: ${mine}. You: ${yours}.`,
     },
+    invite: { name: 'Invite a friend', hint: 'Send this to a friend! The game is free, with nothing to install.', text: 'Don Mustachio wants to steal the world! Come and help me catch him.' },
     daily: {
       name: 'Daily mission', rule: 'Everybody plays the same mission. You have only one try!', first: 'One try! Watch closely!',
       guest: 'Log in to play today’s mission. Or try the one from yesterday!', yesterday: 'Yesterday’s', was: 'This was yesterday’s mission. Log in and play the one of today!',

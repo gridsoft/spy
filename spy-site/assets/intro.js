@@ -81,7 +81,7 @@ const Intro = (() => {
     Daily.dress(box.querySelector('.plays').lastChild);
     const row = box.lastChild;
     row.replaceChildren();
-    for (const [icon, text, go] of [[ASK, T.howTo, openRules], [CUP, T.board, openBoard], [me ? cartoon(me.name, true) : PERSON, me ? me.name : T.login, () => (me ? openAccount() : openForm('login'))]]) {
+    for (const [icon, text, go] of [[ASK, T.howTo, openRules], [CUP, T.board, openBoard], [Dare.INVITE, T.invite.name, Dare.invite], [me ? cartoon(me.name, true) : PERSON, me ? me.name : T.login, () => (me ? openAccount() : openForm('login'))]]) {
       const b = btn('', '', go);
       b.innerHTML = `${icon}<span></span>`;
       b.lastChild.textContent = text; // names are always text, never code

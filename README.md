@@ -179,6 +179,12 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 - The level is `DAILY_LEVEL` in `app/Server.php`. The rounds are kept in `spy_daily` and the results in `spy_daily_results`.
   After a change to how rounds are written (`app/Crowd.php`), empty `spy_daily` and the next player makes a new one.
 
+## Invite a friend
+
+- A plain invitation, without playing first: on the first page, the icon at the top of the map, and the account page.
+- It opens a ready message with the link, for Viber, WhatsApp, other apps or copying. The text is `invite` in `assets/words.js`.
+- The link is `share.php?i=1`, which has its own title for the preview in the message.
+
 ## Challenge a friend
 
 - After a round as the detective, *Challenge a friend* makes a link for Viber, WhatsApp or any other app. It opens **exactly the same round**:

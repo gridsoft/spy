@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * The link people share. Facebook, Viber and others read the title and picture
  * from here, and everybody who opens it goes straight on to the game.
- * ?c=city&s=stars is a result, ?k=... is a challenge to a friend, ?d=1 is the mission of the day.
+ * ?c=city&s=stars is a result, ?k=... is a challenge to a friend, ?d=1 is the mission of the day, ?i=1 an invitation.
  */
 ini_set('display_errors', '0');
 $config = require __DIR__ . '/app/config.php';
@@ -69,8 +69,14 @@ if ($daily) {
     $about = $lang === 'en' ? 'Everybody plays the same mission, and you have only one try. Can you catch Don Mustachio today?'
         : 'Сите ја играат истата мисија, а имаш само еден обид. Ќе го фатиш ли Дон Мустаќо денес?';
 }
-$query = $dare !== '' ? "k=$dare&l=$lang" : ($daily ? "d=1&l=$lang" : "c=$city&s=$stars&l=$lang");
-$game = './' . ($dare !== '' ? "#dare=$dare-$lang" : ($daily ? "#daily-$lang" : ''));
+$invite = $dare === '' && !$daily && ($_GET['i'] ?? '') === '1';
+if ($invite) {
+    $title = $lang === 'en' ? 'Come and play: Spy around the world' : 'Дојди да играме: Шпион низ светот';
+    $about = $lang === 'en' ? 'Don Mustachio wants to steal the world! Find him among the tourists. Free, on your phone.'
+        : 'Дон Мустаќо сака да го украде светот! Најди го меѓу туристите. Бесплатно, на телефон.';
+}
+$query = $dare !== '' ? "k=$dare&l=$lang" : ($daily ? "d=1&l=$lang" : ($invite ? "i=1&l=$lang" : "c=$city&s=$stars&l=$lang"));
+$game = './' . ($dare !== '' ? "#dare=$dare-$lang" : ($daily ? "#daily-$lang" : ($invite ? "#hello-$lang" : '')));
 $picture = "assets/share/$city-$stars.jpg";
 if ($name === null || !is_file(__DIR__ . '/' . $picture)) {
     $picture = 'assets/share/game.jpg';

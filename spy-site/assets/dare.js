@@ -58,6 +58,10 @@ const Dare = (() => {
     return b;
   }
 
+  const INVITE = '<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#33203a" stroke-width="3" stroke-linejoin="round"><path d="M3 36q0-13 13-13t13 13z" fill="#ff8a3d"/><circle cx="16" cy="14" r="8.500" fill="#f6cfae"/></g><path d="M31 5v14M24 12h14" stroke="#33203a" stroke-width="8" stroke-linecap="round"/><path d="M31 5v14M24 12h14" stroke="#3fc46b" stroke-width="4" stroke-linecap="round"/></svg>';
+  /** A plain invitation to the game, without playing first. */
+  const invite = () => send(T.invite.name, T.invite.hint, T.invite.text, `${Share.home}share.php?i=1&l=${T === WORDS.en ? 'en' : 'mk'}`);
+
   /** Where to send a message with the link. The game sends nothing by itself. */
   function send(title, hint, text, link) {
     const page = openSheet(title), sheet = page.parentNode, all = `${text} ${link}`;
@@ -91,6 +95,15 @@ const Dare = (() => {
     history.replaceState(null, '', location.pathname + location.search);
     if (lang && !keep.get('lang')) { keep.set('lang', lang); speak(lang); }
     return id;
+  }
+
+  /** An invitation only knows the language, for somebody who has not chosen one yet. */
+  function hello() {
+    const lang = location.hash.match(/^#hello-(mk|en)$/)?.[1];
+    if (!lang) return false;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!keep.get('lang')) { keep.set('lang', lang); speak(lang); }
+    return true;
   }
 
   async function open(id) {
@@ -162,5 +175,5 @@ const Dare = (() => {
     panel.append(btn(T.dare.back, 'go', strikeBack));
   }
 
-  return { button, link, open, borrow, send, restore, end, first: (d) => T.dare.beat(friend(d), score(d), d.stars) };
+  return { INVITE, invite, hello, button, link, open, borrow, send, restore, end, first: (d) => T.dare.beat(friend(d), score(d), d.stars) };
 })();

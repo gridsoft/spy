@@ -459,24 +459,32 @@ footer .way b{font-size:21px}
 .rest strong.long{font-size:17px}
 @media(max-width:350px){.block strong small{display:block;margin:0}}
 
-/* ---------- asking people ---------- */
+/* ---------- clues ---------- */
 q{quotes:none}
-.who q{position:absolute;left:50%;bottom:96%;transform:translateX(-50%);padding:3px 9px;border:2.5px solid var(--ink);border-radius:13px;background:#fff;color:var(--ink);font-size:14.5px;font-weight:800;line-height:1.2;white-space:nowrap;pointer-events:none;animation:say .25s cubic-bezier(.3,1.6,.6,1)}
-.who q::after{content:"";position:absolute;left:50%;bottom:-7px;width:9px;height:9px;margin-left:-5px;background:#fff;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-.who q.low{bottom:auto;top:96%}.who q.high{bottom:calc(96% + 30px)}.who q.lower{top:calc(96% + 30px)}.who q.low::after{bottom:auto;top:-7px;transform:rotate(225deg)}
-.who q.left{left:2px;transform:none}.who q.left::after{left:calc(var(--half,26px))}
-.who q.right{left:auto;right:2px;transform:none}.who q.right::after{left:auto;right:22px}
-@keyframes say{from{scale:.3}}
-#stage.ask{box-shadow:inset 0 0 0 5px var(--sun)}
-.ask .who{cursor:help}
-.one{display:grid}
-.acts{grid-template-columns:1fr 1.25fr}
-footer .ask{display:flex;align-items:center;justify-content:center;gap:7px;background:#fff;white-space:nowrap}
-footer .ask svg{flex:none}
-footer .ask[aria-pressed=true]{background:var(--sun)}
-footer .ask:disabled svg{opacity:.45}
-@media(max-width:389px){footer .ask{font-size:15.5px;padding-inline:4px;gap:5px}footer .ask svg{width:24px;height:22px}}
-@media(max-width:350px){footer .ask{font-size:15px;padding-inline:2px;gap:4px}footer .ask svg{width:23px;height:21px}.who q{font-size:13px;padding-inline:6px}}
+.place q{position:absolute;left:50%;bottom:112%;transform:translateX(-50%);padding:4px 11px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font-size:17px;font-weight:900;line-height:1.2;white-space:nowrap;animation:say .3s .2s cubic-bezier(.3,1.6,.6,1) backwards,bye .25s 1.5s forwards} /* it goes away soon, so it hides nobody's hat or face */
+.place q::after{content:"";position:absolute;left:50%;bottom:-8px;width:10px;height:10px;margin-left:-6px;background:#fff;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.place q.low{bottom:auto;top:100%}.place q.low::after{bottom:auto;top:-8px;transform:rotate(225deg)}
+.place q.left{left:2px;transform:none}.place q.left::after{left:28px}
+.place q.right{left:auto;right:2px;transform:none}.place q.right::after{left:auto;right:22px}
+@keyframes say{from{scale:.3;opacity:0}}
+@keyframes bye{to{opacity:0}}
+.who.near::before{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--ink);background:#ffffffb0}
+.who.near.mark::before{background:var(--sun)}
+/* what is known about the spy */
+.wanted{position:relative;display:flex;gap:6px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:13px 6px 5px;margin-top:8px}
+.wanted>b{position:absolute;left:10px;top:-14px;background:var(--sun);border:3px solid var(--ink);border-radius:9px;padding:0 8px;font-size:14px;line-height:19px;font-weight:900;transform:rotate(-1.5deg)}
+.wanted span{display:flex;align-items:center;justify-content:center;gap:4px;flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:800;border-radius:9px;min-height:34px;white-space:nowrap}
+.wanted em{font-style:normal}
+.wanted svg{flex:none;width:30px;height:30px}
+.wanted .open{color:#5d4863}.wanted .open svg{opacity:.28;filter:grayscale(1)}
+.wanted .yes{background:#d5f0dc}.wanted .no{background:#fbdcd8}
+.wanted .new{animation:say .4s .25s cubic-bezier(.3,1.6,.6,1) both}
+.pulse{animation:pulse 1.1s ease-in-out infinite alternate}
+@keyframes pulse{to{box-shadow:0 4px 0 var(--ink),0 0 0 5px var(--sun)}}
+@media(max-width:389px){.wanted span{font-size:13.5px;gap:3px}.wanted svg{width:25px;height:25px}.wanted{gap:4px;padding-inline:4px}}
+@media(max-width:350px){.wanted span{font-size:12.5px;gap:2px}.wanted svg{width:22px;height:22px}.place q{font-size:15px;padding-inline:8px}}
+@media(max-height:600px){.wanted span{min-height:28px}}
+@media(prefers-reduced-motion:reduce){.wanted .new,.pulse{animation:none}.place q{animation:bye .01s 1.6s forwards}.pulse{box-shadow:0 4px 0 var(--ink),0 0 0 5px var(--sun)}}
 /* Paris: no electricity */
 .night{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .night svg{display:block;width:100%;height:100%;overflow:visible}
@@ -518,6 +526,6 @@ footer .ask:disabled svg{opacity:.45}
 /* Athens: one hat for everybody */
 [data-surprise=hats] .sunhat{transform:none;visibility:visible;transition-delay:0s}
 [data-surprise=hats] .glow.sun{inset:0;background:radial-gradient(circle at 85% 0,#ffd23fb0,#ffd23f00 85%)}
-@media(prefers-reduced-motion:reduce){.who q,.night svg,.hand,.giant svg{animation:none!important}[data-surprise=bikes] .ride{transform:translateX(110%)}[data-surprise=golem] .giant{left:22%;transform:none}.night,.rewind{transition:none}}
+@media(prefers-reduced-motion:reduce){.night svg,.hand,.giant svg{animation:none!important}[data-surprise=bikes] .ride{transform:translateX(110%)}[data-surprise=golem] .giant{left:22%;transform:none}.night,.rewind{transition:none}}
 /* points lost with the round */
 #panel b.lost{color:var(--red)}

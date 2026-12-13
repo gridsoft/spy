@@ -7,9 +7,8 @@ declare(strict_types=1);
  * job. The phone only receives these steps a few at a time. It is never told how
  * many jobs there are, or who the spy is, until the round ends.
  *
- * After every job the detective may ask two people what they saw. Whoever stood
- * next to the place tells one thing about the spy: a hat, a bag or sunglasses.
- * Everybody tells the truth, only the spy says the opposite.
+ * Every alarm brings one clue, which is always true: whether the spy has a hat,
+ * a bag or sunglasses. After three alarms there are no new clues.
  *
  * Every round is different: the places get new spots and the spy gets a new
  * number of jobs. Cities have a surprise once in every round, for a few steps
@@ -26,8 +25,8 @@ class Crowd
      */
     const LEVELS = [
         'relaxed' => ['people' => 12, 'beat' => 1700, 'late' => 0, 'rest' => 4, 'cover' => 2, 'points' => 1, 'surprise' => 4],
-        'normal'  => ['people' => 14, 'beat' => 1350, 'late' => 2, 'rest' => 5, 'cover' => 3, 'points' => 2, 'surprise' => 5],
-        'expert'  => ['people' => 16, 'beat' => 1150, 'late' => 3, 'rest' => 5, 'cover' => 3, 'points' => 3, 'surprise' => 6],
+        'normal'  => ['people' => 14, 'beat' => 1350, 'late' => 0, 'rest' => 5, 'cover' => 3, 'points' => 2, 'surprise' => 5],
+        'expert'  => ['people' => 16, 'beat' => 1150, 'late' => 2, 'rest' => 5, 'cover' => 3, 'points' => 3, 'surprise' => 6],
     ];
 
     /** Must match assets/stages.js. more = extra people, jobs = fewest and most jobs, bonus = extra points, surprise = what happens once in a round. */
@@ -63,9 +62,8 @@ class Crowd
 
     const LONGEST = 150000; // ms, a round that would take longer is thrown away
     const PATIENCE = 7;     // steps the spy may need more than 'rest', or it would get boring
-    const QUESTIONS = 2;    // people the detective may ask after every alarm
-    const SIGNS = ['hat', 'bag', 'glasses']; // what a witness can have noticed
-    const SUSPECTS = 2;     // at most this many people may fit all the clues in the end
+    const SIGNS = ['hat', 'bag', 'glasses']; // what a clue can be about
+    const SUSPECTS = 2;     // at most this many people may have been at every job
 
     private array $level;
     private array $stage;
@@ -97,9 +95,10 @@ class Crowd
     }
 
     /**
-     * there = who stood next to each job, signs = what the witnesses of each job noticed, jobs = the steps of the jobs,
+     * Each step: p = where everybody stands, e = the alarm of this place, c = the clue that comes with it: [sign, has it], s = surprise.
+     * there = who stood next to each job, jobs = the steps of the jobs,
      * first = the step of the first alarm, last = the step of the escape
-     * @return array{spy:int, places:array, exit:string, looks:array, steps:array, there:array, signs:array, jobs:array, first:int, last:int}
+     * @return array{spy:int, places:array, exit:string, looks:array, steps:array, there:array, jobs:array, first:int, last:int}
      */
     public static function round(string $level, int $stage): array
     {
@@ -171,11 +170,12 @@ class Crowd
         $wanted = random_int($fewest, $most);
         $open = $this->stage['places']; // where the spy has not been yet
         $job = $this->next($spy, $open, 1); // the first one is the nearest, so something happens soon
-        $signs = $this->mixed(self::SIGNS);
+        $looks = $this->looks($count);
+        $signs = self::SIGNS;
 
         $steps = [['p' => $this->positions(), 'e' => null]];
         $suspects = array_keys($this->people);
-        $alarms = []; // step => place
+        $alarms = []; // step => place and clue
         $there = $at = [];
         $ready = 3; // from this step on the spy may do the next job
         $waited = 0;
@@ -219,13 +219,13 @@ class Crowd
                 $at[] = $step;
                 if ($now === $this->stage['exit']) {
                     $steps[] = ['p' => $this->positions(), 'e' => $now];
-                    return ['spy' => $spy, 'places' => $this->places, 'exit' => $now, 'looks' => $this->looks($count), 'steps' => $steps,
-                        'there' => $there, 'signs' => $signs, 'jobs' => $at, 'first' => array_key_first($alarms), 'last' => $step];
+                    return ['spy' => $spy, 'places' => $this->places, 'exit' => $now, 'looks' => $looks, 'steps' => $steps,
+                        'there' => $there, 'jobs' => $at, 'first' => array_key_first($alarms), 'last' => $step];
                 }
                 $alarm = $step + $level['late'];
-                $alarms[$alarm] = $now;
                 $there[] = $this->crowdAt($now);
                 $suspects = array_intersect($suspects, end($there));
+                $alarms[$alarm] = ['e' => $now] + $this->clue($looks, $spy, $suspects, $signs);
                 $ready = $alarm + $level['rest'];
                 if (--$before === 0) {
                     $from = $alarm + 1;
@@ -244,7 +244,7 @@ class Crowd
                 $this->people[$spy]['goal'] = null;
                 $this->people[$spy]['linger'] = random_int(0, 2);
             }
-            $steps[] = ['p' => $this->positions(), 'e' => $alarms[$step] ?? null] + ($surprise ? ['s' => 1] : []);
+            $steps[] = ['p' => $this->positions()] + ($alarms[$step] ?? ['e' => null]) + ($surprise ? ['s' => 1] : []);
         }
         return null; // the spy got stuck in the crowd: start over
     }
@@ -275,18 +275,21 @@ class Crowd
         return $sign === 'hat' ? $look[1] >= 2 : $look[$sign === 'glasses' ? 5 : 6] === 1; // heads 0 and 1 are only hair
     }
 
-    /**
-     * What somebody says about job number $n. Only the spy lies.
-     * @return array{saw:?string, had?:bool}
-     */
-    public static function answer(array $round, int $n, int $person): array
+    /** The first clue tells the least, so it never gives the spy away when it can be helped. The next ones tell the most. */
+    private function clue(array $looks, int $spy, array $suspects, array &$signs): array
     {
-        if (!in_array($person, $round['there'][$n], true)) {
-            return ['saw' => null];
+        if (!$signs) {
+            return [];
         }
-        $sign = $round['signs'][$n % count($round['signs'])];
-        $had = self::has($round['looks'][$round['spy']], $sign);
-        return ['saw' => $sign, 'had' => $person === $round['spy'] ? !$had : $had];
+        $fit = [];
+        foreach ($this->mixed($signs) as $sign) {
+            $fit[$sign] = count(array_filter($suspects, function ($id) use ($looks, $spy, $sign) {
+                return self::has($looks[$id], $sign) === self::has($looks[$spy], $sign);
+            }));
+        }
+        $sign = array_search(count($signs) === count(self::SIGNS) ? max($fit) : min($fit), $fit, true);
+        $signs = array_values(array_diff($signs, [$sign]));
+        return ['c' => [$sign, self::has($looks[$spy], $sign)]];
     }
 
     /** The surprises that move people around. The others only change what the phone shows, and then everybody walks on. */

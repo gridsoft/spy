@@ -529,30 +529,6 @@ class Server
         return $lost;
     }
 
-    /** What somebody saw at the last job the player knows about. Asking the same person again gives the same answer. */
-    public function ask(?array $user, string $id, int $person, int $step): array
-    {
-        return $this->locked(function () use ($user, $id, $person, $step) {
-            $round = $this->round($id, $user);
-            $plan = $round['plan'];
-            $fresh = $step < $round['sent'] && $step >= $round['sent'] - 2 * self::CHUNK;
-            if (!$fresh || $step < $plan['first'] || $step >= $plan['last'] || !isset($plan['there'], $plan['looks'][$person])) {
-                throw new PlayerError('roundOver');
-            }
-            $job = count(array_filter(array_column(array_slice($plan['steps'], 0, $step + 1), 'e'))) - 1;
-            $asked = $plan['asked'][$job] ?? [];
-            if (!in_array($person, $asked, true)) {
-                if (count($asked) >= Crowd::QUESTIONS) {
-                    throw new PlayerError('asked');
-                }
-                $asked[] = $person;
-                $plan['asked'][$job] = $asked;
-                $this->run('UPDATE spy_rounds SET plan = ? WHERE id = ?', [json_encode($plan), $id]);
-            }
-            return Crowd::answer($plan, $job, $person) + ['left' => Crowd::QUESTIONS - count($asked)];
-        });
-    }
-
     /** total and proof = the stars a guest has in this city so far. */
     public function arrest(?array $user, string $id, int $person, int $step, int $total = 0, string $proof = ''): array
     {

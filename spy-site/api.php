@@ -66,8 +66,6 @@ function handle(Server $server, array $in): array
             return $server->escaped($user, $text('round')) + ['me' => $server->profile($server->user())];
         case 'quit':
             return $server->quit($user, $text('round')) + ['me' => $server->profile($server->user())];
-        case 'ask':
-            return $server->ask($user, $text('round'), $number('person'), $number('step'));
         case 'arrest':
             $answer = $server->arrest($user, $text('round'), $number('person'), $number('step'), $number('total'), $text('proof'));
             return $answer + ['me' => $server->profile($server->user())];

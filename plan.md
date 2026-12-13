@@ -9,7 +9,7 @@ Steps 3 to 6 bring players back and bring new ones.
 |---|---|---|---|---|
 | 0 | Go online and watch people play | Learn what really bores or confuses them | small | upload is automatic once the hosting secrets are set |
 | 1 | City surprises | Every city feels new | large | done: all eight cities after Rome |
-| 2 | Ask the witnesses, lose points | No more dull waiting, and something at stake | medium | done. Silly tourists are left for later |
+| 2 | Clues, and losing points | No more dull waiting, and something at stake | medium | done. Silly tourists are left for later |
 | 3 | Mission of the day | A reason to come back every day | large | |
 | 4 | Challenge a friend | New players for free | medium | |
 | 5 | Souvenir album | Something to collect | medium | |
@@ -62,17 +62,17 @@ Rules for every surprise:
 
 The surprise begins right after an alarm, while the player wants to ask people.
 
-## Step 2: ask the witnesses, lose points (done, 13 December 2026)
+## Step 2: clues, and something at stake (done, 13 December 2026)
 
-More tourists only made people wait. Instead there is more to do and more to think about:
+More tourists only made people wait, and asking witnesses (where the spy lied) was a puzzle nobody understood. Now:
 
-- After every secret job the detective asks 2 people about the spy's hat, bag or sunglasses. Only the spy lies, so two
-  opposite answers mean that one of the two is the spy.
+- Every alarm brings one true clue: hat, bag or sunglasses. The clues stay on the screen.
+- Tapping people marks them. That gives the player something to do between two alarms.
 - About 10 seconds between alarms instead of 25.
-- Normal and Expert: the alarm comes late, so it matters who *was* there.
+- The first three rounds explain themselves with one short hint at a time.
 - A lost round, or one left in the middle, takes points away. Never below 0.
 
-Watch when people play: is asking understood without help, and is losing points exciting or annoying?
+Rule for everything new: somebody who has never played must know what to do without reading the rules.
 
 Left for later, if quiet moments remain:
 

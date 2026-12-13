@@ -21,7 +21,7 @@ function browser() {
 }
 
 /** Watches a round like an honest player would, and returns who was at every job so far. */
-const LATE = { relaxed: 0, normal: 2, expert: 3 }; // steps between a job and its alarm, as in app/Crowd.php
+const LATE = { relaxed: 0, normal: 0, expert: 2 }; // steps between a job and its alarm, as in app/Crowd.php
 async function watch(ask, level, jobsWanted, stage = 1) {
   const round = await ask('start', { level, stage });
   if (round.error) throw new Error(round.error);
@@ -79,17 +79,6 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('no arrest at a step not shown yet', (await a('arrest', { round: ra.id, person: ra.suspects[0], step: 999 })).error === 'roundOver');
   check('no such person', (await a('arrest', { round: ra.id, person: 99, step: ra.step })).error === 'roundOver');
 
-  // Asking people
-  const q = (ask, round, person, step = round.step) => ask('ask', { round: round.id, person, step });
-  const away = ra.steps[0].p.map((_, i) => i).filter((i) => !ra.suspects.includes(i));
-  check('no questions about a step not shown yet', (await q(a, ra, 0, 999)).error === 'roundOver');
-  check('no questions before the first job', (await q(a, ra, 0, 1)).error === 'roundOver');
-  check('nobody else can ask in my round', (await q(b, ra, 0)).error === 'roundOver' && (await q(guest, ra, 0)).error === 'roundOver');
-  const s1 = await q(a, ra, ra.suspects[0]), again1 = await q(a, ra, ra.suspects[0]);
-  check('a witness says one thing', ['hat', 'bag', 'glasses'].includes(s1.saw) && typeof s1.had === 'boolean' && s1.left === 1 && Object.keys(s1).sort().join() === 'had,left,saw', s1);
-  check('the same person says the same, and it costs nothing', JSON.stringify(again1) === JSON.stringify(s1), again1);
-  const others = await Promise.all(away.slice(0, 5).map((i) => q(a, ra, i)));
-  check('only two people after every job, also with five taps at once', others.filter((x) => !x.error).length === 1 && others.filter((x) => x.error === 'asked').length === 4, others);
 
   // Catch the spy, with the same tap sent 6 times at once
   const beforeA = (await a('me')).me;
@@ -118,7 +107,6 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('first wrong arrest', w1.right === false && w1.left === 1 && w1.spy === null, w1);
   const w2 = await b('arrest', { round: rb.id, person: wrong[1], step: rb.step });
   check('second one ends the round', w2.left === 0 && typeof w2.spy === 'number', w2);
-  check('no questions after the end', (await q(b, rb, 0)).error === 'roundOver');
   check('nothing after the end', (await b('arrest', { round: rb.id, person: w2.spy, step: rb.step })).error === 'roundOver');
   check('nobody goes below 0', w2.lost === 0 && (await b('me')).me.points === 0, w2);
 

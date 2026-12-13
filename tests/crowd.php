@@ -19,11 +19,11 @@ function apart(array $a, array $b): int
 {
     return max(abs($a[0] - $b[0]), abs($a[1] - $b[1]));
 }
-/** Could this person be the spy, after everything that was said? The spy says the opposite of the truth. */
-function possible(array $looks, int $id, array $said): bool
+/** Does this person fit everything that is known about the spy? */
+function fits(array $look, array $clues): bool
 {
-    foreach ($said as [$who, $sign, $had]) {
-        if ($sign === null ? $who === $id : (Crowd::has($looks[$id], $sign) === $had) === ($who === $id)) {
+    foreach ($clues as [$sign, $has]) {
+        if (Crowd::has($look, $sign) !== $has) {
             return false;
         }
     }
@@ -40,6 +40,7 @@ foreach (Crowd::STAGES as $number => $stage) {
         $people = $level['people'] + $stage['more'];
         $seconds = $firsts = $gaps = $jobCounts = [];
         $sure = [0, 0, 0];
+        $left = [];
         for ($i = 0; $i < $rounds; $i++) {
             $round = Crowd::round($name, $number);
             $places = $round['places'];
@@ -86,7 +87,7 @@ foreach (Crowd::STAGES as $number => $stage) {
             check('right number of jobs', $jobs >= $stage['jobs'][0] && $jobs <= $stage['jobs'][1]);
             check('the exit is last', end($done) === $stage['exit'] && $round['steps'][$round['last']]['e'] === $stage['exit'] && $alarms[0] === $round['first']);
             for ($k = 1; $k < count($alarms); $k++) {
-                check('time to ask after every alarm', $alarms[$k] - $alarms[$k - 1] >= 4);
+                check('time to look after every alarm', $alarms[$k] - $alarms[$k - 1] >= 4);
                 $gaps[] = ($alarms[$k] - $alarms[$k - 1]) * $level['beat'] / 1000;
             }
             if ($surprise) {
@@ -96,32 +97,31 @@ foreach (Crowd::STAGES as $number => $stage) {
                 check('no surprise here', !$odd);
             }
 
-            // A perfect detective remembers everybody and asks two of the suspects after every job.
-            $suspects = range(0, $people - 1);
-            $said = [];
-            $onlyMemory = $suspects;
-            $known = false;
-            foreach ($round['there'] as $n => $there) {
-                $onlyMemory = array_intersect($onlyMemory, $there);
-                $suspects = array_values(array_intersect($suspects, $there));
-                shuffle($suspects);
-                foreach (array_slice($suspects, 0, Crowd::QUESTIONS) as $who) {
-                    $answer = Crowd::answer($round, $n, $who);
-                    $truth = Crowd::has($round['looks'][$round['spy']], $answer['saw']);
-                    check('only the spy lies', ($answer['had'] === $truth) === ($who !== $round['spy']));
-                    $said[] = [$who, $answer['saw'], $answer['had']];
+            // A perfect detective remembers everybody and uses every clue.
+            $suspects = $onlyMemory = range(0, $people - 1);
+            $clues = [];
+            foreach ($alarms as $n => $at) {
+                $clue = $round['steps'][$at]['c'] ?? null;
+                check('a new clue with each of the first three alarms', ($clue !== null) === ($n < 3 && $at !== $round['last']));
+                if ($at === $round['last']) {
+                    break;
                 }
-                foreach (array_diff(range(0, $people - 1), $there) as $who) {
-                    check('who was not there saw nothing', Crowd::answer($round, $n, $who) === ['saw' => null]);
+                if ($clue) {
+                    check('never the same clue twice', !in_array($clue[0], array_column($clues, 0), true));
+                    $clues[] = $clue;
                 }
-                $suspects = array_filter($suspects, function ($id) use ($round, $said) { return possible($round['looks'], $id, $said); });
-                check('the answers never rule out the spy', in_array($round['spy'], $suspects, true));
-                $known = $known || count($suspects) === 1;
+                check('the clues are true', fits($round['looks'][$round['spy']], $clues));
+                $onlyMemory = array_intersect($onlyMemory, $round['there'][$n]);
+                $suspects = array_filter($onlyMemory, function ($id) use ($round, $clues) { return fits($round['looks'][$id], $clues); });
                 if ($n < 3) {
-                    $sure[$n] += (int)$known;
+                    $sure[$n] += (int)(count($suspects) === 1);
                 }
+                $left[$n][] = count($suspects);
             }
-            check('a perfect memory is enough, also without questions', count($onlyMemory) <= Crowd::SUSPECTS);
+            foreach ($round['steps'] as $n => $step) {
+                check('no clue without an alarm', empty($step['c']) || $step['e']);
+            }
+            check('a perfect memory is enough, also without clues', count($onlyMemory) <= Crowd::SUSPECTS);
             $seconds[] = $round['last'] * $level['beat'] / 1000;
             $firsts[] = $round['first'] * $level['beat'] / 1000;
         }
@@ -131,6 +131,7 @@ foreach (Crowd::STAGES as $number => $stage) {
         ksort($jobCounts);
         printf("%-5d %-9s %-17s %4.1f s, %4.1f s (%4.1f s) %15d s (%d s) %12s\n", $number, $name, implode(' ', array_map(function ($k, $v) { return "$k:$v"; }, array_keys($jobCounts), $jobCounts)),
             $firsts[intdiv($rounds, 2)], $gaps[intdiv(count($gaps), 2)], end($gaps), $seconds[intdiv($rounds, 2)], end($seconds), implode(' ', array_map(function ($n) use ($rounds) { return round($n / $rounds * 100) . '%'; }, $sure)));
+        check('the first alarm leaves something to find out', array_sum($left[0]) / count($left[0]) > 2);
         check('not too much waiting', $gaps[intdiv(count($gaps), 2)] < 15);
     }
     check('layouts differ', count($layouts[$number]) > $rounds);

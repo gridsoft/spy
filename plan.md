@@ -11,7 +11,7 @@ Steps 3 to 6 bring players back and bring new ones.
 | 1 | City surprises | Every city feels new | large | done: all eight cities after Rome |
 | 2 | Clues, and losing points | No more dull waiting, and something at stake | medium | done. Silly tourists are left for later |
 | 3 | Mission of the day | A reason to come back every day | large | |
-| 4 | Challenge a friend | New players for free | medium | |
+| 4 | Challenge a friend | New players for free | medium | done |
 | 5 | Souvenir album | Something to collect | medium | |
 | 6 | Don Mustachio comes alive | More laughs | small | |
 | 7 | Istanbul, Cairo, Petra | More to discover | large | |
@@ -100,7 +100,7 @@ differently and the square mirrored.
 
 **Done when** two people can compare their result of the same day.
 
-## Step 4: challenge a friend
+## Step 4: challenge a friend (done, 13 December 2026)
 
 "I caught him after 2 jobs. Can you?" The link opens exactly the same round, also without an account.
 
@@ -108,9 +108,9 @@ differently and the square mirrored.
 - It gives no points, because friends can tell each other the answer.
 - A challenge works for 30 days.
 
-- [ ] New table `spy_challenges`, one new action, and the link through `share.php` with its own card
-- [ ] A "Challenge a friend" button next to Share
-- [ ] Tests: same round for both, old links explain themselves, no points
+- [x] New table `spy_dares`, new actions `dare` and `dared`, and the link through `share.php` with its own card
+- [x] A "Challenge a friend" button next to Share
+- [x] Tests: same round for both, old links explain themselves, no points
 
 ## Step 5: souvenir album
 

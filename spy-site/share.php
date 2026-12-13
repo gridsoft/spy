@@ -4,6 +4,7 @@ declare(strict_types=1);
 /**
  * The link people share. Facebook, Viber and others read the title and picture
  * from here, and everybody who opens it goes straight on to the game.
+ * ?c=city&s=stars is a result, ?k=... is a challenge to a friend.
  */
 ini_set('display_errors', '0');
 $config = require __DIR__ . '/app/config.php';
@@ -19,6 +20,21 @@ $number = function (string $key, int $most): int {
 };
 $city = $number('c', 99);
 $stars = $number('s', 3);
+$dare = is_string($_GET['k'] ?? null) && preg_match('/^[0-9a-f]{12}$/', $_GET['k']) ? $_GET['k'] : '';
+$friend = null;
+$known = false; // an old challenge has no card of its own, and the game tells that it is over
+if ($dare !== '') {
+    require __DIR__ . '/app/Crowd.php';
+    require __DIR__ . '/app/Server.php';
+    try {
+        $it = (new Server($config))->showDare(null, $dare)['dare'];
+        [$city, $stars, $friend, $known] = [$it['stage'], $it['stars'], $it['name'], true];
+    } catch (Throwable $e) {
+        if (!$e instanceof PlayerError) {
+            error_log('Spy game: ' . $e->getMessage());
+        }
+    }
+}
 $name = $cities[$lang][$city] ?? null;
 
 $base = $config['site_url'];
@@ -37,6 +53,18 @@ if ($lang === 'en') {
     $title = $name === null ? 'Шпион низ светот' : ($stars ? "Го фатив Дон Мустаќо во $name! " . str_repeat('⭐', $stars) : "Дон Мустаќо ми избега во $name!");
     $about = 'Можеш ли ти подобро? Играј „Шпион низ светот“ бесплатно на телефон.';
 }
+if ($known && $name !== null) {
+    $won = str_repeat('⭐', $stars);
+    if ($lang === 'en') {
+        $title = ($friend ?? 'A friend') . " challenges you! $name" . ($stars ? " $won" : '');
+        $about = $stars ? 'The same crowd, the same spy. Can you do better?' : 'Don Mustachio got away! The same crowd, the same spy. Can you catch him?';
+    } else {
+        $title = ($friend ?? 'Пријател') . " те предизвикува! $name" . ($stars ? " $won" : '');
+        $about = $stars ? 'Истата толпа, истиот шпион. Можеш ли подобро?' : 'Дон Мустаќо избега! Истата толпа, истиот шпион. Можеш ли ти да го фатиш?';
+    }
+}
+$query = $dare !== '' ? "k=$dare&l=$lang" : "c=$city&s=$stars&l=$lang";
+$game = './' . ($dare !== '' ? "#dare=$dare-$lang" : '');
 $picture = "assets/share/$city-$stars.jpg";
 if ($name === null || !is_file(__DIR__ . '/' . $picture)) {
     $picture = 'assets/share/game.jpg';
@@ -59,7 +87,7 @@ header('X-Content-Type-Options: nosniff');
 <meta property="og:site_name" content="<?= $lang === 'en' ? 'Spy around the world' : 'Шпион низ светот' ?>">
 <meta property="og:title" content="<?= $e($title) ?>">
 <meta property="og:description" content="<?= $e($about) ?>">
-<meta property="og:url" content="<?= $e($base . "share.php?c=$city&s=$stars&l=$lang") ?>">
+<meta property="og:url" content="<?= $e($base . 'share.php?' . $query) ?>">
 <meta property="og:image" content="<?= $e($base . $picture) ?>">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -67,7 +95,7 @@ header('X-Content-Type-Options: nosniff');
 </head>
 <body style="font:700 20px sans-serif;text-align:center;padding:40px 16px;background:#fff8ee">
 <p><?= $e($title) ?></p>
-<p><a href="./"><?= $lang === 'en' ? 'Play' : 'Играј' ?></a></p>
-<script>location.replace('./');</script>
+<p><a href="<?= $e($game) ?>"><?= $lang === 'en' ? 'Play' : 'Играј' ?></a></p>
+<script>location.replace('<?= $game ?>');</script>
 </body>
 </html>

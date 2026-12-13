@@ -35,7 +35,7 @@ async function startRound() {
   if (game.asking) return;
   game.asking = true;
   button.textContent = T.loading;
-  const answer = await ask('start', { level, stage: stageNo });
+  const answer = await ask('start', game.dare ? { dare: game.dare.id } : { level, stage: stageNo });
   if (g !== game) return; // left while waiting
   game.asking = false;
   if (answer.error) {
@@ -117,6 +117,7 @@ async function accuse(id) {
   game.arrests = answer.left;
   game.won = answer.points;
   game.lost = answer.lost;
+  game.sec = answer.sec;
   game.firstTry = answer.firstTry;
   if (answer.right) {
     game.stars = answer.stars;
@@ -136,7 +137,7 @@ async function accuse(id) {
 }
 
 /** What leaving now costs: a round left after the first alarm is a lost one. */
-const stake = () => (me && g.round && g.mode === 'detective' && !g.over && g.done.length ? Math.min(me.points, worth(level) / 2) : 0);
+const stake = () => (me && g.round && !g.dare && g.mode === 'detective' && !g.over && g.done.length ? Math.min(me.points, worth(level) / 2) : 0);
 
 /** The ✕ of a round. When it costs points it has to be tapped twice. */
 async function leave() {
@@ -148,7 +149,7 @@ async function leave() {
     return;
   }
   home();
-  if (me && game.round && !game.over) {
+  if (me && game.round && !game.dare && !game.over) {
     await ask('quit', { round: game.round });
     refreshLinks();
   }
@@ -165,11 +166,12 @@ function addResult() {
   if (g.lost) b.className = 'lost';
   if (me) {
     p.append(`${won ? '. ' : ''}${T.total}: ${amount(me.points)}. ${me.points ? T.place(me.place) : T.noPlace}`);
-    addShare(btn(T.board, 'line', openBoard));
+    p.append(' ', btn(T.board, 'inline', openBoard));
   } else {
     p.append(`${won ? '. ' : ''}${T.guest}`);
-    addShare(btn(T.login, 'line', () => openForm('login')));
+    p.append(' ', btn(T.login, 'inline', () => openForm('login')));
   }
+  addShare(Dare.button());
 }
 
 /** The share button after every round, next to another button. */
@@ -521,9 +523,15 @@ function openRemove() {
 home();
 const token = resetLink();
 Intro.show();
-if (token) openReset(token);
+const dared = Dare.link();
+if (dared) Intro.show(); // maybe in another language now
+if (token) openReset(token); else if (dared) Dare.open(dared);
 ask('board').then(() => { // now we know who is playing
   if (g.mode === 'map') home();
   Intro.refresh();
 });
-addEventListener('hashchange', () => { const again = resetLink(); if (again) { home(); openReset(again); } });
+addEventListener('hashchange', () => {
+  const again = resetLink(), dare = Dare.link();
+  if (again || dare) home();
+  if (again) openReset(again); else if (dare) Dare.open(dare);
+});

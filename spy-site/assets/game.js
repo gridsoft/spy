@@ -500,6 +500,7 @@ function home() {
   playing(false);
   news('');
   g = { mode: 'map', over: null };
+  Dare.restore();
   surprise();
   if (me) stageNo = keep.get('stage', 1);
   while (!isOpen(stageNo)) stageNo = stageNo > 1 && stageNo <= STAGES.length ? stageNo - 1 : 1;
@@ -542,13 +543,14 @@ function homePanel(n) {
   }
 }
 
-/** Before a round: the mission, and the rules for whoever has not read them. again = straight into the next round. */
-function brief(mode, again) {
+/** Before a round: the mission, and the rules for whoever has not read them. again = straight into the next round. dare = the challenge of a friend. */
+function brief(mode, again, dare) {
   clearTimeout(timer);
   clearTimeout(talkTimer);
   playing(false);
   news('');
   g = newGame(mode);
+  g.dare = dare;
   panel.className = '';
   build(); paint(); drawHead();
   const known = keep.get('rules', {})[mode];
@@ -612,7 +614,7 @@ function controls() {
     if (g.aim) news(T.freeze);
     else if (!g.event && g.wrong == null) {
       if (g.said) news(joke(g.said)[1], false, g.said); // stays until the next job, so there is time to read it
-      else news(T.watch);
+      else news(g.dare ? Dare.first(g.dare) : T.watch);
     }
     const early = !g.done.length; // nothing to go on yet, so no guessing
     const sure = !early && !g.aim && g.done.length > 1 && keep.get('learnt', 0) < 3;
@@ -741,6 +743,7 @@ function end() {
   // How the mission ended: the spy either got what he came for, or not.
   const M = T.missions[stageNo - 1], saved = g.over === 'caught' || g.over === 'late';
   text = (saved && won ? `<b>${M.won}</b> ${M.cheer}${g.mode === 'detective' ? '' : ' ' + text}` : `${text} <b>${saved ? M.won : M.lost}</b>`);
+  if (g.dare) return Dare.end(text);
   panel.replaceChildren();
   const title = add('h2', won ? T.win : T.lose, panel), nextCity = STAGES[stageNo] && T.cities[stageNo][0];
   if (won) Music.win(g.stars || 1);

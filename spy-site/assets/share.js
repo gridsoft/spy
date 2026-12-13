@@ -223,7 +223,7 @@ const Share = (() => {
   }
 
   return {
-    wide, tall, result, shown,
+    wide, tall, result, shown, home, athome, copy, visit,
     /** The button for the result screen. */
     button() { const b = btn('', 'line share', open); b.innerHTML = `<span>${T.share}</span>${ICONS.instagram}${ICONS.facebook}`; return b; },
   };

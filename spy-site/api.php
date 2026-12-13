@@ -58,7 +58,14 @@ function handle(Server $server, array $in): array
             return ['me' => null];
         case 'board':
             return $server->board($user, $number('from'), ($in['focus'] ?? null) === true) + ['me' => $server->profile($user)];
+        case 'dare': // makes a challenge of a finished round
+            return $server->dare($user, $text('round'));
+        case 'dared': // somebody opened the link of a challenge
+            return $server->showDare($user, $text('dare')) + ['me' => $server->profile($user)];
         case 'start':
+            if ($text('dare') !== '') {
+                return $server->startDare($text('dare'));
+            }
             return $server->start($user, $text('level'), $number('stage')) + ['me' => $server->profile($server->user())];
         case 'more':
             return $server->more($user, $text('round'), $number('have'));

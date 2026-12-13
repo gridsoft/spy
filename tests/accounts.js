@@ -185,11 +185,37 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('and the next city is open there', !!(await d('start', { level: 'relaxed', stage: 2 })).round);
   await d('delete', { password: 'long enough' });
 
+  // Challenge a friend: the same round again, without points
+  const own = await watch(a, 'expert', 1, 2), spare = browser();
+  check('no challenge of a round that still runs', (await a('dare', { round: own.id })).error === 'roundOver');
+  for (const person of own.steps[0].p.map((_, i) => i).filter((i) => !own.suspects.includes(i)).slice(0, 2)) await a('arrest', { round: own.id, person, step: own.step });
+  check('only the player can make the challenge', (await b('dare', { round: own.id })).error === 'roundOver' && (await guest('dare', { round: own.id })).error === 'roundOver');
+  const dare = (await a('dare', { round: own.id })).dare;
+  check('a challenge has a short address', /^[0-9a-f]{12}$/.test(dare), dare);
+  check('asking again gives the same one', (await a('dare', { round: own.id })).dare === dare);
+  const seen = await spare('dared', { dare });
+  check('the friend sees who and what, but not the spy', seen.dare?.name === A && seen.dare.stage === 2 && seen.dare.level === 'expert' && seen.dare.stars === 0 && !seen.dare.mine && Object.keys(seen.dare).length === 7 && !/spy|plan|looks/.test(spare.last), seen);
+  check('my own challenge is mine', (await a('dared', { dare })).dare.mine === true);
+  check('an unknown challenge', (await spare('dared', { dare: '000000000000' })).error === 'oldDare' && (await spare('start', { dare: 'x' })).error === 'oldDare');
+  const beforeB = JSON.stringify((await b('me')).me), twin = await watch((action, data) => b(action, action === 'start' ? { dare } : data), 'expert', 2, 2);
+  check('exactly the same round', JSON.stringify([twin.round.places, twin.round.looks]) === JSON.stringify([own.round.places, own.round.looks]) && JSON.stringify(twin.steps.slice(0, own.step)) === JSON.stringify(own.steps.slice(0, own.step)));
+  check('the start of a challenge keeps the spy secret', !/spy|last|first|jobs|there|signs/.test(JSON.stringify({ ...twin.round, me: 0 })));
+  let end = await b('arrest', { round: twin.id, person: twin.suspects[0], step: twin.step });
+  if (!end.right && end.left && twin.suspects[1] !== undefined) end = await b('arrest', { round: twin.id, person: twin.suspects[1], step: twin.step });
+  check('a challenge has a time, but no points, stars or proof', end.sec > 0 && end.points === 0 && !end.gain && end.proof === undefined && end.lost === 0, end);
+  check('nothing changes for the player', JSON.stringify((await b('me')).me) === beforeB, [beforeB, (await b('me')).me]);
+  check('a challenge cannot be passed on as a new one', (await b('dare', { round: twin.id })).error === 'roundOver');
+  const card = await (await fetch(`${URL_}share.php?k=${dare}&l=en`)).text(), gone = await fetch(`${URL_}share.php?k=000000000000`);
+  check('the link has a card of its own', card.includes(A + ' challenges you! Venice') && card.includes('#dare=' + dare + '-en') && card.includes('2-0.jpg'));
+  check('an old link still opens the game', gone.status === 200 && (await gone.text()).includes('#dare=000000000000-mk'));
+  check('strange links are harmless', !(await (await fetch(`${URL_}share.php?k=<script>&l=%22`)).text()).includes('<script>&'));
+
   // Leaving
   check('log out', (await a('logout')).me === null && (await a('me')).me === null);
   check('log in again', (await a('login', { name: A.toLowerCase(), password: 'correct horse' })).me?.name === A);
   check('delete needs the password', (await a('delete', { password: 'nope nope' })).error === 'wrongPassword');
   check('delete', (await a('delete', { password: 'correct horse' })).me === null);
+  check('the challenge stays, without the name', (await guest('dared', { dare })).dare?.name === null);
   check('really gone', (await a('login', { name: A, password: 'correct horse' })).error === 'wrongLogin');
   check('delete the second player', (await b('delete', { password: 'лозинка123' })).me === null);
   let last;

@@ -147,6 +147,16 @@ The map already has 30 cities with names. Number 10, Istanbul, can be played by 
 
 Then run `php tests/crowd.php`, which plays many rounds and checks that they are fair.
 
+## Challenge a friend
+
+- After a round as the detective, *Challenge a friend* makes a link for Viber, WhatsApp or any other app. It opens **exactly the same round**:
+  the same crowd, the same spy. The friend needs no account, and the city may still be locked for them.
+- More stars win, and with the same stars the faster one. The friend can then send the result, or challenge back with a new round.
+- There are no points and no stars for it, because friends can tell each other who the spy is.
+- A challenge works for 30 days (`DARE_DAYS` in `app/Server.php`). It shows the name of the account, or "A friend" for a guest.
+- The rounds are kept in the table `spy_dares`. After a change to how rounds are written or how long a step takes
+  (`app/Crowd.php`), empty this table, because old challenges would not fit any more.
+
 ## What is where
 
 | File | Purpose |
@@ -161,6 +171,7 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 | `spy-site/app/Mail.php` | The "forgotten password" letter |
 | `spy-site/assets/words.js` | Every text: the funny jobs, the true stories, and the names of the 30 cities |
 | `spy-site/assets/share.js`, `spy-site/share.php` | Sharing results on Instagram and Facebook |
+| `spy-site/assets/dare.js` | Challenge a friend. The link goes through `share.php` too |
 | `spy-site/assets/intro.js` | The first page: the story as a comic, and "How to play" |
 | `tests/crowd.php` | Checks that rounds are fair |
 | `tests/accounts.js` | Checks accounts, points and cheating. Creates test players, so never run it on the live site |

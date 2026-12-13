@@ -526,3 +526,31 @@ footer button small{font-size:14px;font-weight:600;margin-left:10px}
 .playing#game{grid-template-columns:minmax(0,1fr) 250px}
 .playing #strip{min-height:78px}
 }
+
+/* ---------- challenge a friend ---------- */
+footer button.inline{min-height:34px;padding:2px 11px;font-size:15px;border-width:2px;border-radius:12px;background:#fff;box-shadow:0 2px 0 var(--ink);vertical-align:middle}
+footer .social{grid-template-columns:1fr 1fr}
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.versus>div{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;padding:6px 10px;border:3px solid var(--ink);border-radius:16px;background:#fff}
+.versus>.won{background:#d5f0dc}
+.versus>div>svg{grid-row:1/4;grid-column:1;width:46px;height:50px}
+.versus>div>.crown{position:absolute;right:-7px;top:-17px;width:36px;height:25px;z-index:1;transform:rotate(14deg)}
+.versus b{font-size:16px;line-height:1.15;font-weight:900;overflow-wrap:anywhere}
+.versus strong{font-size:30px;line-height:1.1;font-weight:900}
+.versus small{font-size:14px;line-height:1.2;font-weight:700}
+.versus .stars{justify-self:start}
+.versus .stars svg{width:20px;height:19px}
+.mission.dared .page{justify-content:flex-start}
+.mission.dared .picture{flex:0 1 230px}
+.mission.dared .page>p{font-weight:600}
+.dared .wait,.dared .page>.says{margin:auto}
+.sending .page{justify-content:center;gap:16px}
+.sending .letter{background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);padding:12px 14px}
+.sending .letter p{margin:0 0 6px;font-weight:600}
+.sending .letter b{display:block;font-size:14px;color:#0b5f5b;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.sending .viber{background:#6650c8;color:#fff}
+.sending .whatsapp{background:#0b7a4b;color:#fff}
+@media(max-width:389px){.versus{gap:7px}.versus>div{padding:5px 7px;column-gap:6px}.versus>div>svg{width:36px;height:40px}.versus>div>.crown{width:31px;height:22px}.versus b{font-size:14.5px}.versus .stars svg{width:17px;height:16px}.versus small{font-size:13px}}
+@media(max-height:600px){.sending .page{gap:8px}.sending .says p{font-size:15px;padding:5px 11px}.sending .letter{padding:8px 12px}.sending .letter p{font-size:15px;line-height:1.3}.sending .note{font-size:14px}}
+@media(orientation:landscape) and (max-height:500px){.sheet.sharing.sending .page{display:flex;gap:8px}.sheet.sharing.sending .foot{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.sheet.mission.dared .page{display:flex;flex-direction:column;gap:8px}.sheet.mission.dared .picture{flex:1 1 60px;min-height:60px;max-height:120px;height:auto;width:auto;align-self:stretch;margin:0 -16px;border:0;border-bottom:3px solid var(--ink)}}
+@media(max-width:350px){footer .social .share{font-size:14px;gap:4px;padding-inline:4px}}

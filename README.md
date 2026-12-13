@@ -75,11 +75,12 @@ file next to `api.php`.
 ## Catching the spy
 
 - After every secret job the place flashes red. The spy was right next to it.
-- Every alarm also brings one **clue**, which is always true: whether the spy has a hat, a bag or sunglasses. What is known stays at the bottom of the screen.
+- Every alarm also brings one **clue**, which is always true: whether the spy has a hat, a bag or sunglasses. Somebody in the crowd says it in a bubble that goes away again.
+  Between two alarms people repeat the clues, so a missed one comes back. The bubble avoids hiding suspects (`speaker` in `assets/game.js`).
   The first clue tells the least and the next ones the most, so most rounds can be solved after two alarms. After three alarms there are no new clues.
 - Tapping people marks them in yellow, to remember who may be the spy. Taps never cost anything, only arrests do.
 - On Easy the people next to the place light up. On Expert the alarm comes 2 steps after the job, so the player has to remember who was there.
-- The first three rounds on a phone show one short hint at a time (`coach` in `assets/words.js`).
+- The first three rounds on a phone show one short hint at a time, as yellow bubbles (`coach` in `assets/words.js`).
 - About 10 to 12 seconds pass between two alarms. In the code this is `PATIENCE` in `app/Crowd.php`.
 
 ## Missions, cities and stars

@@ -263,13 +263,17 @@ function build() {
     el.className = 'place';
     el.style.transform = `translate(${p.c * 100}%,${p.r * 100}%)`;
     el.style.zIndex = p.r * 2 + 1;
-    el.innerHTML = `<svg viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ART[id]}</svg><q class="${p.r ? '' : 'low'}${p.c === 0 ? ' left' : p.c === g.S.cols - 1 ? ' right' : ''}" hidden></q>`;
+    el.innerHTML = `<svg viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ART[id]}</svg>`;
     stage.append(el);
     els.set(id, el);
   }
   const flag = document.createElement('div');
   flag.id = 'flag';
   stage.append(flag);
+  const talk = add('q', '', stage);
+  talk.id = 'talk';
+  talk.hidden = true;
+  talk.setAttribute('role', 'status');
   for (const p of g.people) {
     const el = document.createElement('button');
     el.innerHTML = draw(p.look) + ({ umbrellas: UMBRELLA, hats: SUNHAT }[g.S.surprise] || '') + '<b hidden></b>';
@@ -301,7 +305,7 @@ function dress() {
 /** The surprise of the city begins or ends: the stage shows it, the banner tells it, the music plays along. */
 function surprise() {
   const kind = g.strange && !g.over ? g.S.surprise : '', banner = $('banner');
-  const tell = g.leaving ? T.leave(g.leaving) : kind ? T.surprises[kind][g.mode] : coach();
+  const tell = g.leaving ? T.leave(g.leaving) : kind ? T.surprises[kind][g.mode] : '';
   if (banner.textContent !== tell) banner.textContent = tell;
   banner.hidden = !tell;
   if ((stage.dataset.surprise || '') === kind) return;
@@ -316,11 +320,8 @@ function paint() {
   stage.style.setProperty('--step', g.L.beat * (smooth ? .96 : .62) + 'ms');
   stage.classList.toggle('aim', !!g.aim);
   for (const id of Object.keys(g.places)) {
-    const el = els.get(id), q = el.querySelector('q'), clue = g.mode === 'detective' && g.event === id && !ended && g.clue;
+    const el = els.get(id);
     el.className = 'place' + (g.event === id ? ' hit' : wants.includes(id) ? ' want' : '');
-    el.style.zIndex = clue ? 47 : g.places[id].r * 2 + 1;
-    q.textContent = clue ? T.says[clue[0]][+clue[1]] : ''; // somebody saw him
-    q.hidden = !clue;
   }
   const glow = g.L.glow && g.mode === 'detective' && g.event && !ended ? g.places[g.event] : null; // Easy shows who may have done it
   for (const p of g.people) {
@@ -346,6 +347,87 @@ function paint() {
   const flag = $('flag');
   flag.hidden = !g.target;
   if (g.target) flag.style.transform = `translate(${g.target.c * 100}%,${g.target.r * 100}%)`;
+  placeTalk();
+}
+
+// --------------------------------------------------------- what people say
+// Hints and clues come from the crowd: somebody says them in a bubble above his head, and the bubble goes away again.
+// One bubble at a time. Between two alarms people repeat the clues, so a missed one always comes back.
+const SIGNS = {
+  hat: '<path d="M4 25q16 6 32 0M9 24q-1-16 11-16t11 16" fill="#ff8a3d"/><path d="M9 19q11 4 22 0v5q-11 4-22 0z" fill="#b3261e" stroke-width="2"/>',
+  bag: '<path d="M14 14V9q0-2 2-2h8q2 0 2 2v5" fill="none"/><path d="M6 14h28v19H6z" fill="#a8683c"/><path d="M6 21h28" stroke-width="2"/>',
+  glasses: '<path d="M3 15h34" fill="none"/><path d="M5 15h13v5q-1 7-6.500 7T5 20zM22 15h13v5q-1 7-6.500 7T22 20z" fill="#33203a"/><path d="M8.500 18l3 3M25.500 18l3 3" stroke="#fff" stroke-width="2" fill="none"/>',
+};
+const SILENCE = 2200; // ms between two bubbles
+let talkTimer = 0;
+
+/** A clue as a sentence: the sign as a picture, crossed out when the spy has none. */
+const clueLine = ([sign, has]) => ({
+  clue: true, text: T.says[sign][+has],
+  icon: `<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#33203a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${SIGNS[sign]}</g>${has ? '' : '<path d="M5 35L35 5" stroke="#fff" stroke-width="9"/><path d="M5 35L35 5" stroke="#d62f2f" stroke-width="5" stroke-linecap="round"/>'}</svg>`,
+});
+
+/** An alarm: what people say now. The first three rounds explain themselves, one short sentence at a time. */
+function tellAlarm() {
+  const learning = keep.get('learnt', 0) < 3, first = g.done.length === 1, lines = [];
+  if (first && g.L.late) lines.push({ text: T.late });
+  else if (learning) lines.push({ text: first ? T.coach.one : T.coach.again });
+  if (g.clue) lines.push(clueLine(g.clue));
+  if (learning) lines.push(first ? { text: T.coach.mark, skip: () => g.aim || g.people.some((p) => p.mark) } : { text: T.coach.arrest, skip: () => g.aim });
+  quiet();
+  g.lines = lines;
+  g.repeat = 0;
+  talkTimer = setTimeout(talk, 150);
+}
+function quiet() {
+  clearTimeout(talkTimer);
+  const el = $('talk');
+  if (el) el.hidden = true;
+  g.speaker = null;
+}
+function talk() {
+  if (g.over || g.mode !== 'detective') return;
+  while (g.lines[0]?.skip?.()) g.lines.shift();
+  const line = g.lines.shift() || (g.clues.length && clueLine(g.clues[g.repeat++ % g.clues.length])), el = $('talk');
+  if (!line || !el) return;
+  el.innerHTML = line.icon || '';
+  el.append(line.text);
+  el.className = line.clue ? 'clue' : '';
+  el.hidden = false;
+  g.speaker = speaker(el);
+  placeTalk(true);
+  talkTimer = setTimeout(() => {
+    quiet();
+    talkTimer = setTimeout(talk, g.lines.length ? 250 : SILENCE);
+  }, line.clue ? 2600 : 2100);
+}
+/** Somebody, but with a bubble that hides no suspect and as few heads as possible. */
+function speaker(el) {
+  const w = stage.clientWidth / g.S.cols, h = stage.clientHeight / g.S.rows, last = g.places[g.done[g.done.length - 1]];
+  const all = shuffle(g.people.filter((p) => !p.cleared && p.r)).map((p) => {
+    const { x, y } = bubble(p, el);
+    const hides = (q) => x < (q.c + .8) * w && x + el.offsetWidth > (q.c + .2) * w && y < (q.r + .5) * h && y + el.offsetHeight > (q.r - .1) * h;
+    const cost = g.people.reduce((sum, q) => sum + (hides(q) ? (q.mark || far(q, last) === 1 ? 5 : 1) : 0), hides(last) ? 3 : 0);
+    return { p, cost };
+  });
+  const least = Math.min(...all.map((a) => a.cost));
+  return (all.find((a) => a.cost === least) || { p: g.people[0] }).p;
+}
+/** Where a bubble above this person goes. It never leaves the stage. */
+function bubble(p, el) {
+  const w = stage.clientWidth / g.S.cols, h = stage.clientHeight / g.S.rows, middle = (p.c + .5) * w;
+  const x = Math.max(4, Math.min(stage.clientWidth - el.offsetWidth - 4, middle - el.offsetWidth / 2));
+  return { x, y: Math.max(3, (p.r - .12) * h - el.offsetHeight - 7), tail: middle - x };
+}
+/** The bubble walks along with whoever is talking. */
+function placeTalk(now) {
+  const el = $('talk');
+  if (!g.speaker || !el) return;
+  const { x, y, tail } = bubble(g.speaker, el);
+  el.style.transition = now ? 'none' : '';
+  el.style.translate = `${x}px ${y}px`; // not transform: the bubble also grows with scale
+  el.style.setProperty('--tail', Math.max(16, Math.min(el.offsetWidth - 16, tail)) + 'px');
+  if (now) el.offsetWidth; // it starts here, and does not fly in from the last one
 }
 
 /** The message above the crowd. about = the place it is about, shown as a small picture. */
@@ -360,7 +442,6 @@ function news(text, bad, about) {
     spot.className = 'spot';
     strip.prepend(spot);
   }
-  if (!strip.querySelector('.music')) strip.append(Music.button());
 }
 
 function btn(text, cls, fn, off) {
@@ -379,6 +460,13 @@ function switchLanguage() {
 }
 
 function drawHead() {
+  const info = g.mode === 'spy' ? `${Math.max(0, Math.round(closing() - g.beat * g.L.beat / 1000))} ${T.sec}` : '';
+  const look = g.mode === 'map' ? '' : [g.mode, stageNo, g.done, g.jobs].join(); // a new button under the finger would lose the tap
+  if (look && head.dataset.k === look) {
+    if (info) $('info').textContent = info;
+    return;
+  }
+  head.dataset.k = look;
   head.replaceChildren();
   if (g.mode === 'map') {
     add('h1', T.title, head).addEventListener('click', Intro.show);
@@ -396,7 +484,8 @@ function drawHead() {
   jobs.id = 'jobs';
   if (row.length > 4) jobs.className = row.length > 5 ? 'tight six' : 'tight';
   jobs.setAttribute('aria-label', T.jobsDone(g.done.length));
-  add('span', g.mode === 'spy' ? `${Math.max(0, Math.round(closing() - g.beat * g.L.beat / 1000))} ${T.sec}` : `${T.arrests}: ${g.arrests}`, head).id = 'info';
+  if (info) add('span', info, head).id = 'info';
+  head.append(Music.button());
   const q = btn('✕', '', leave);
   q.id = 'quit';
   q.setAttribute('aria-label', T.quit);
@@ -407,6 +496,8 @@ function drawHead() {
 /** The start screen: the road with all stages. */
 function home() {
   clearTimeout(timer);
+  clearTimeout(talkTimer);
+  playing(false);
   news('');
   g = { mode: 'map', over: null };
   surprise();
@@ -454,6 +545,8 @@ function homePanel(n) {
 /** Before a round: the mission, and the rules for whoever has not read them. again = straight into the next round. */
 function brief(mode, again) {
   clearTimeout(timer);
+  clearTimeout(talkTimer);
+  playing(false);
   news('');
   g = newGame(mode);
   panel.className = '';
@@ -509,8 +602,12 @@ function openMission(mode, start, rules) {
   for (const size of ['tight', 'tighter']) if (page.scrollHeight > page.clientHeight) sheet.classList.add(size); // everything on one screen
 }
 
+/** During a round everything around the crowd gets smaller. */
+const playing = (on) => $('game').classList.toggle('playing', on);
+
 function controls() {
   if (g.over) return;
+  playing(true);
   if (g.mode === 'detective') {
     if (g.aim) news(T.freeze);
     else if (!g.event && g.wrong == null) {
@@ -519,10 +616,9 @@ function controls() {
     }
     const early = !g.done.length; // nothing to go on yet, so no guessing
     const sure = !early && !g.aim && g.done.length > 1 && keep.get('learnt', 0) < 3;
-    const look = ['d', !!g.aim, early, g.clues.length, sure].join();
+    const look = ['d', !!g.aim, early, g.arrests, sure].join();
     if (panel.dataset.k !== look || !panel.querySelector('#arrest')) {
       panel.replaceChildren();
-      panel.append(wanted());
       const b = btn(g.aim ? T.cancel : early ? T.waitJob : T.arrest, g.aim ? '' : 'stop' + (sure ? ' pulse' : ''), () => {
         if (g.asking) return;
         g.aim = !g.aim;
@@ -532,6 +628,7 @@ function controls() {
         paint();
       }, early);
       b.id = 'arrest';
+      if (!g.aim && !early) add('small', T.left(g.arrests), b);
       panel.append(b);
       panel.dataset.k = look;
     }
@@ -561,34 +658,6 @@ function controls() {
   }
   b.textContent = job ? joke(job)[0] : T.noJob;
   b.disabled = !job;
-}
-
-// What a clue can be about
-const SIGNS = {
-  hat: '<path d="M4 25q16 6 32 0M9 24q-1-16 11-16t11 16" fill="#ff8a3d"/><path d="M9 19q11 4 22 0v5q-11 4-22 0z" fill="#b3261e" stroke-width="2"/>',
-  bag: '<path d="M14 14V9q0-2 2-2h8q2 0 2 2v5" fill="none"/><path d="M6 14h28v19H6z" fill="#a8683c"/><path d="M6 21h28" stroke-width="2"/>',
-  glasses: '<path d="M3 15h34" fill="none"/><path d="M5 15h13v5q-1 7-6.500 7T5 20zM22 15h13v5q-1 7-6.500 7T22 20z" fill="#33203a"/><path d="M8.500 18l3 3M25.500 18l3 3" stroke="#fff" stroke-width="2" fill="none"/>',
-};
-/** What is known about the spy so far: three signs, and a question mark for those that are still to come. */
-function wanted() {
-  const box = document.createElement('div');
-  box.className = 'wanted';
-  add('b', '', box).textContent = T.wanted;
-  Object.keys(SIGNS).forEach((sign) => {
-    const clue = g.clues.find(([s]) => s === sign), last = clue && clue === g.clues[g.clues.length - 1];
-    const chip = add('span', `<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#33203a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${SIGNS[sign]}</g>${clue && !clue[1] ? '<path d="M5 35L35 5" stroke="#fff" stroke-width="9"/><path d="M5 35L35 5" stroke="#d62f2f" stroke-width="5" stroke-linecap="round"/>' : ''}</svg><em></em>`, box);
-    chip.className = (clue ? (clue[1] ? 'yes' : 'no') : 'open') + (last ? ' new' : '');
-    chip.lastChild.textContent = clue ? T.signs[sign][+clue[1]] : '?';
-  });
-  return box;
-}
-
-/** The first rounds explain themselves, one short sentence at a time. */
-function coach() {
-  if (g.mode !== 'detective' || g.over || g.aim || !g.done.length || g.wrong != null) return '';
-  if (keep.get('learnt', 0) >= 3) return g.event && g.L.late && g.done.length === 1 ? T.late : '';
-  if (g.event) return g.done.length === 1 ? (g.L.late ? T.late : T.coach.one) : T.coach.again;
-  return g.done.length > 1 ? T.coach.arrest : g.people.some((p) => p.mark) ? '' : T.coach.mark;
 }
 
 function tapPerson(id) {
@@ -638,6 +707,7 @@ function show() {
     g.said = g.event;
     g.saidAt = g.beat;
     news(joke(g.event)[1], true, g.event);
+    if (g.mode === 'detective') tellAlarm();
     if (navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(80);
     pause = g.L.beat + (g.mode === 'spy' ? 1900 : g.L.hold); // everybody stops for a moment, so there is time to look
     g.hush = Date.now() + 600;
@@ -660,7 +730,9 @@ function loop() {
 }
 
 function end() {
+  playing(false);
   news('');
+  quiet();
   if (g.mode === 'detective') keep.set('learnt', keep.get('learnt', 0) + 1);
   const won = (g.over === 'caught') === (g.mode === 'detective') && g.over !== 'late';
   let text = T.end[g.mode][g.over];

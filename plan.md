@@ -66,7 +66,7 @@ The surprise begins right after an alarm, while the player wants to ask people.
 
 More tourists only made people wait, and asking witnesses (where the spy lied) was a puzzle nobody understood. Now:
 
-- Every alarm brings one true clue: hat, bag or sunglasses. The clues stay on the screen.
+- Every alarm brings one true clue: hat, bag or sunglasses. Somebody in the crowd says it in a bubble that comes and goes.
 - Tapping people marks them. That gives the player something to do between two alarms.
 - About 10 seconds between alarms instead of 25.
 - The first three rounds explain themselves with one short hint at a time.

@@ -59,6 +59,15 @@ class Crowd
         // Athens
         9 => ['cols' => 6, 'rows' => 7, 'more' => 3, 'jobs' => [3, 6], 'bonus' => 8, 'exit' => 'ferry', 'surprise' => 'hats',
             'places' => ['owl', 'vase', 'socrates', 'olive', 'podium', 'gears']],
+        // Istanbul
+        10 => ['cols' => 6, 'rows' => 7, 'more' => 3, 'jobs' => [2, 5], 'bonus' => 9, 'exit' => 'wings', 'surprise' => 'sale',
+            'places' => ['carpets', 'dondurma', 'lamps', 'tombili', 'medusa', 'simit']],
+        // Cairo
+        11 => ['cols' => 6, 'rows' => 7, 'more' => 3, 'jobs' => [3, 5], 'bonus' => 10, 'exit' => 'felucca', 'surprise' => 'mummies',
+            'places' => ['sphinx', 'mummy', 'tutmask', 'hiero', 'koshari', 'senet']],
+        // Petra
+        12 => ['cols' => 6, 'rows' => 7, 'more' => 3, 'jobs' => [3, 6], 'bonus' => 11, 'exit' => 'camel', 'surprise' => 'caravan',
+            'places' => ['urn', 'sandbottle', 'channel', 'theatre', 'disguise', 'incense']],
     ];
 
     const LONGEST = 150000; // ms, a round that would take longer is thrown away
@@ -154,7 +163,7 @@ class Crowd
     /** How many stars open the next city. Must match assets/game.js. */
     public static function needs(int $stage): int
     {
-        return min(18, 6 + 3 * $stage);
+        return min(36, 12 + 6 * $stage);
     }
 
     private function grid(): array
@@ -352,6 +361,19 @@ class Crowd
                 foreach ($steps[max(0, $from - 2 - $turn)]['p'] as $id => [$r, $c]) {
                     $this->people[$id] = ['r' => $r, 'c' => $c, 'goal' => null, 'linger' => random_int(0, 2), 'stuck' => 0];
                     $this->taken[$this->number($r, $c)] = $id;
+                }
+                return true;
+            case 'sale': // everybody hurries to the carpets. Whoever is nearest goes first and makes room for the others.
+                $order = $this->mixed(array_keys($this->people));
+                usort($order, function ($a, $b) {
+                    return $this->walk($this->people[$a], 'carpets') <=> $this->walk($this->people[$b], 'carpets');
+                });
+                foreach ($order as $id) {
+                    $p = $this->people[$id];
+                    $this->people[$id] = ['goal' => null, 'linger' => random_int(0, 2), 'stuck' => 0] + $p;
+                    if ($this->walk($p, 'carpets') > 1 || random_int(0, 2) === 0) {
+                        $this->move($id, $this->number(...$this->firstStep([$p['r'], $p['c']], $this->spotBeside('carpets', true))));
+                    }
                 }
                 return true;
         }

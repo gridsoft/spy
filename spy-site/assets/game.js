@@ -39,20 +39,20 @@ const worth = (lv) => (LEVELS[lv].points + stageNo - 1) * 2; // most points for 
 
 // Cities open one after another: collect enough stars in one, and the next one opens. A catch gives one star, one more
 // for the first arrest and one more for being quick. All of them count double on Normal and three times on Expert.
-const needs = (n) => Math.min(18, 6 + 3 * n); // the same numbers are in app/Crowd.php and app/Server.php
+const needs = (n) => Math.min(36, 12 + 6 * n); // the same numbers are in app/Crowd.php
 const QUICK = 2; // secret jobs, at most
 const starsOf = (n) => (me ? me.stars[n] : guest[n]?.stars) || 0;
 const travel = (n) => { stageNo = n; if (me) keep.set('stage', n); }; // the phone remembers the city only for players with an account
-const isOpen = (n) => n === 1 || (n <= STAGES.length && (starsOf(n - 1) >= needs(n - 1) || starsOf(n) > 0));
-const starsLeft = (n) => Math.max(0, needs(n) - starsOf(n));
+const isOpen = (n) => n === 1 || (n <= STAGES.length && (starsOf(n - 1) >= needs(n - 1) || starsOf(n) > 0 || !!me?.opened?.includes(n - 1))); // opened = since fewer stars were enough
+const starsLeft = (n) => (isOpen(n + 1) ? 0 : Math.max(0, needs(n) - starsOf(n)));
 const STAR = '<svg viewBox="0 0 40 38" aria-hidden="true"><path d="M20 3l5 11 12 1.5-9 8.5 2.5 12L20 30 9.5 36 12 24 3 15.5 15 14z" stroke="#33203a" stroke-width="3.5" stroke-linejoin="round"/></svg>';
 const starRow = (n) => `<span class="stars" role="img" aria-label="${T.stars(n, 3)}">${[1, 2, 3].map((i) => STAR.replace('<svg', `<svg class="${i <= n ? 'won' : ''}"`)).join('')}</span>`;
 
 const tally = (n) => STAR + (starsLeft(n) ? starsOf(n) + '/' + needs(n) : starsOf(n));
 /** The stars of a city as a bar that fills up. from = what it was before this round. */
 function starBar(n, from = starsOf(n)) {
-  const part = (stars) => Math.min(100, stars / needs(n) * 100) + '%';
-  return `<span class="fill" role="img" aria-label="${T.stars(starsOf(n), needs(n))}"><i style="width:${part(starsOf(n))};--from:${part(from)}"></i><em>${tally(n)}</em></span>`;
+  const part = (stars, full) => (full ? 100 : Math.min(100, stars / needs(n) * 100)) + '%', open = !starsLeft(n);
+  return `<span class="fill" role="img" aria-label="${T.stars(starsOf(n), needs(n))}"><i style="width:${part(starsOf(n), open)};--from:${part(from, open && !g?.opened)}"></i><em>${tally(n)}</em></span>`;
 }
 
 function speak(lang) {
@@ -88,6 +88,8 @@ function draw(l) {
 const UMBRELLA = '<svg class="umbrella" viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M30-8v66" stroke="#33203a" stroke-width="3" stroke-linecap="round"/><path d="M1 38Q2-3 30-4 58-3 59 38q-7.3-8-14.5 0-7.3-8-14.5 0-7.3-8-14.5 0-7.3-8-14.5 0z" fill="#3a4c8c" stroke="#33203a" stroke-width="2.5" stroke-linejoin="round"/><path d="M30-4Q17 8 15.5 38M30-4q13 12 14.5 42" fill="none" stroke="#33203a" stroke-width="1.5" opacity=".55"/><path d="M9 24q2-14 12-19" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>';
 
 const SUNHAT = '<svg class="umbrella sunhat" viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g stroke="#33203a" stroke-width="2.5" stroke-linejoin="round"><ellipse cx="30" cy="18" rx="25" ry="6.5" fill="#f4d67c"/><path d="M16 17q-1-18 14-18t14 18q-14 5-28 0z" fill="#f4d67c"/></g><path d="M16.500 12.500q13.500 5 27 0v4.500q-13.500 5-27 0z" fill="#d62f2f"/></svg>';
+/** Cairo: bandages from head to toe. Only the eyes and a little of the coat can be seen. */
+const BANDAGES = '<svg class="umbrella wrap" viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g stroke="#33203a" stroke-width="2.2" stroke-linejoin="round"><path d="M14.5 24Q13 1 30 1t15.5 23q-1 14-15.5 14T14.5 24z" fill="#f6eed8"/><path d="M15 41q15-7 30 0v6q-15 5-31-1zM14 51q16 6 32 0v7q-16 5-32 0zM14.5 62q15 5 31 0v6q-15 4-31 0z" fill="#f6eed8"/><path d="M19 21h22v7H19z" fill="#33203a"/></g><path d="M17 11q13 5 26-1M16 17q14 4 28 0M18 33q12 4 24 0M22 5q8 3 17 1M16 44q14-4 29 1M15 55q15 4 30 0" fill="none" stroke="#b9a98a" stroke-width="1.8" stroke-linecap="round"/><circle cx="25" cy="24.5" r="2.3" fill="#fff"/><circle cx="35" cy="24.5" r="2.3" fill="#fff"/></svg>';
 /** Amsterdam: cyclists, and nobody brakes. */
 const riders = () => looks(4).map((l, i) => `<div class="ride r${i}"><div>${draw({ ...l, extra: 0 }).replace('<svg', '<svg class="rider"')}<svg viewBox="0 0 60 80">${ART.bike}</svg></div></div>`).join('');
 
@@ -155,7 +157,18 @@ function backwards() {
     if (at(r, c)) Object.assign(p, g.cells.find((x) => !at(x.r, x.c))); else { p.r = r; p.c = c; }
   }
 }
-const MOVERS = { waltz, bikes: jumpAside, backwards };
+/** Everybody hurries to the carpets, the nearest ones first. */
+function sale() {
+  const to = g.places.carpets, beside = g.cells.filter((x) => far(x, to) === 1);
+  for (const p of shuffle(g.people).sort((a, b) => far(a, to) - far(b, to))) {
+    if (p.id === g.spy && g.target) continue;
+    p.goal = null;
+    if (far(p, to) === 1 && rand(3)) continue;
+    const n = route(p, shuffle(beside.filter((x) => !at(x.r, x.c)))[0] || shuffle(beside)[0]);
+    p.r = n.r; p.c = n.c;
+  }
+}
+const MOVERS = { waltz, bikes: jumpAside, backwards, sale };
 const at = (r, c) => g.people.find((p) => p.r === r && p.c === c);
 const near = (place) => g.people.filter((p) => far(p, g.places[place]) === 1);
 /** Every place has two jobs. Which one it is today is chosen once for the whole round. */
@@ -264,7 +277,7 @@ function build() {
     el.className = 'place';
     el.style.transform = `translate(${p.c * 100}%,${p.r * 100}%)`;
     el.style.zIndex = p.r * 2 + 1;
-    el.innerHTML = `<svg viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ART[id]}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 60 80" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${ART[id]}</svg>` + (id === 'carpets' ? OFFER : '');
     stage.append(el);
     els.set(id, el);
   }
@@ -277,7 +290,7 @@ function build() {
   talk.setAttribute('role', 'status');
   for (const p of g.people) {
     const el = document.createElement('button');
-    el.innerHTML = draw(p.look) + ({ umbrellas: UMBRELLA, hats: SUNHAT }[g.S.surprise] || '') + '<b hidden></b>';
+    el.innerHTML = draw(p.look) + ({ umbrellas: UMBRELLA, hats: SUNHAT, mummies: BANDAGES }[g.S.surprise] || '') + '<b hidden></b>';
     el.setAttribute('aria-label', T.person + ' ' + (p.id + 1));
     const tap = () => tapPerson(p.id);
     el.addEventListener('pointerdown', (e) => { if (g.mode === 'detective') { e.preventDefault(); tap(); } });

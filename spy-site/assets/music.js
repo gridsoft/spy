@@ -8,7 +8,8 @@
  * everywhere, so the beat never drags while you move along the map. Only the
  * colour changes: bright in Rome, waves in Venice, softer in Paris,
  * rain in London, water in Amsterdam, wind in Berlin, the river in Prague,
- * a quiet winter in Vienna and the sea in Athens.
+ * a quiet winter in Vienna, the sea in Athens, the strait in Istanbul, the
+ * warm wind over Cairo and the canyon of Petra.
  */
 const Music = (() => {
   const BPM = 88, BARS = 16, RATE = 32000, TAIL = 3, VOLUME = .34;
@@ -156,7 +157,8 @@ const Music = (() => {
 
   // ------------------------------------------------------------- on and off
   // highest tone let through (under 6000 the drums get lost), and the sound of the place: [tone, loudness, seconds per swell]
-  const MOODS = [null, [12000, [0, 0, 8]], [9000, [520, .1, 7]], [6500, [240, .13, 11]], [8500, [1400, .05, 5]], [11000, [480, .08, 6]], [10000, [300, .08, 9]], [8500, [600, .06, 7]], [11500, [220, .07, 12]], [12000, [460, .1, 8]]];
+  const MOODS = [null, [12000, [0, 0, 8]], [9000, [520, .1, 7]], [6500, [240, .13, 11]], [8500, [1400, .05, 5]], [11000, [480, .08, 6]], [10000, [300, .08, 9]], [8500, [600, .06, 7]], [11500, [220, .07, 12]], [12000, [460, .1, 8]],
+    [11000, [420, .1, 6]], [10500, [280, .09, 12]], [9000, [350, .11, 10]]];
   let on = keep.get('music', true), ctx = null, volume = null, starting = false;
   let stageMood = MOODS[1], parts = null, extra = null; // extra = the sound of a surprise
 
@@ -239,6 +241,31 @@ const Music = (() => {
     /** Crickets in the heat. */
     hats(c, out, t, seconds) {
       for (let from = 0; from < seconds - .4; from += .62) for (let k = 0; k < 5; k++) notes(c, out, t)('triangle', 110 + (k % 2), from + k * .065, .04, .22, 14000);
+    },
+    /** The bell of the shop, and a quick tune of the bazaar. */
+    sale(c, out, t, seconds) {
+      const tune = [74, 75, 78, 79, 78, 75, 74, 69];
+      for (let from = 0, i = 0; from < seconds - .3; from += .21, i++) {
+        notes(c, out, t)('triangle', tune[i % 8], from, .16, .2, 3200);
+        if (i % 4 === 0) notes(c, out, t)('sine', 50, from, .14, .3, 500);
+        if (i % 8 === 0) for (const key of [98, 105]) notes(c, out, t)('sine', key, from, .5, .12, 12000);
+      }
+    },
+    /** Slow steps and a long moan. */
+    mummies(c, out, t, seconds) {
+      for (let from = 0, i = 0; from < seconds - .8; from += 1.1, i++) {
+        notes(c, out, t)('sawtooth', 41 - i % 2, from, .8, .2, 520);
+        notes(c, out, t)('sine', 53 - i % 2, from + .1, .7, .16, 800);
+        notes(c, out, t)('sine', 33, from + .55, .2, .36, 400);
+      }
+    },
+    /** Camel bells, and soft steps in the sand. */
+    caravan(c, out, t, seconds) {
+      for (let from = 0, i = 0; from < seconds - .4; from += .42, i++) {
+        notes(c, out, t)('sine', [86, 81, 88][i % 3], from, .35, .15, 9000);
+        notes(c, out, t)('sine', [98, 93, 100][i % 3], from, .16, .05, 12000);
+        notes(c, out, t)('triangle', i % 2 ? 38 : 40, from, .12, .28, 420);
+      }
     },
   };
 

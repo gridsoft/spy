@@ -117,6 +117,9 @@ h1{font-size:20px}
 [data-stage=prague]{--sky:#f6c3a6;--strip:#4a2640;--pave:#dcbfae;--pave2:#cfae9c}
 [data-stage=vienna]{--sky:#cfe6f2;--strip:#3a4c78;--pave:#e9f0f8;--pave2:#d8e3f0}
 [data-stage=athens]{--sky:#7cc4ee;--strip:#1c4a80;--pave:#f5ebd2;--pave2:#e8dabb}
+[data-stage=istanbul]{--sky:#f6b7a0;--strip:#1b4f5e;--pave:#ead9cf;--pave2:#dfcabe}
+[data-stage=cairo]{--sky:#ffd9a0;--strip:#6b3f1c;--pave:#f3dda8;--pave2:#e8cd8f}
+[data-stage=petra]{--sky:#ffc79a;--strip:#5c2430;--pave:#f2baa6;--pave2:#e6a892}
 /* a wooden pier: planks with the sea showing between them */
 [data-stage=venice] #stage{background:linear-gradient(90deg,#0000 98.6%,#b98a7a 0) 0 0/38% calc(var(--h)*2),linear-gradient(var(--pave) 0 46%,var(--gap) 46% 50%,var(--pave2) 50% 96%,var(--gap) 96%) 0 0/100% var(--h)}
 #stage>.ambient{width:100%;height:100%;z-index:45;overflow:hidden;pointer-events:none}
@@ -510,6 +513,24 @@ q{quotes:none}
 /* Athens: one hat for everybody */
 [data-surprise=hats] .sunhat{transform:none;visibility:visible;transition-delay:0s}
 [data-surprise=hats] .glow.sun{inset:0;background:radial-gradient(circle at 85% 0,#ffd23fb0,#ffd23f00 85%)}
+/* Istanbul: everybody runs to the carpets */
+.place .offer{transform:scale(0);transform-origin:50% 25%;visibility:hidden;z-index:2;transition:transform .35s cubic-bezier(.3,1.6,.6,1),visibility 0s .35s}
+[data-surprise=sale] .offer{transform:scale(.86) rotate(-8deg);visibility:visible;transition-delay:0s}
+/* Cairo: bandages for everybody */
+[data-surprise=mummies] .wrap{transform:none;visibility:visible;transition-delay:0s}
+[data-surprise=mummies] .who:nth-child(3n) .wrap{transition-delay:.12s}
+[data-surprise=mummies] .who:nth-child(3n+1) .wrap{transition-delay:.26s}
+/* Petra: a caravan there, and one back */
+.caravan{position:absolute;left:0;display:none;height:36%;gap:12px}
+.caravan svg{height:100%;aspect-ratio:60/80;overflow:visible;flex:none;animation:plod .8s ease-in-out infinite alternate}
+.caravan svg:nth-child(2){animation-delay:-.8s}
+.caravan.there{top:7%}.caravan.back{top:54%}.caravan.back svg{scale:-1 1}
+[data-surprise=caravan] .caravan{display:flex;animation:giant var(--odd) linear both}
+[data-surprise=caravan] .caravan.back{animation-direction:reverse}
+@keyframes plod{from{transform:rotate(-3deg)}to{transform:rotate(3deg) translateY(-3%)}}
+.mine[data-surprise=caravan] .caravan{opacity:.75}
+.aim .caravan,.aim .caravan svg{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){[data-surprise=caravan] .caravan{left:8%;transform:none}.place .offer{transition:none}}
 @media(prefers-reduced-motion:reduce){.night svg,.hand,.giant svg{animation:none!important}[data-surprise=bikes] .ride{transform:translateX(110%)}[data-surprise=golem] .giant{left:22%;transform:none}.night,.rewind{transition:none}}
 /* points lost with the round */
 #panel b.lost{color:var(--red)}

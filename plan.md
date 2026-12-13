@@ -2,7 +2,7 @@
 
 Goal: make the game more fun, and give people a reason to come back tomorrow.
 
-**Done:** steps 1 to 6. **Next:** step 7, three more cities. Step 0 is partly done.
+**Done:** steps 1 to 7. **Next:** nothing is chosen yet, see "To decide". Step 0 is partly done.
 
 Steps 1 and 2 made every city different and gave the detective something to do all the time. Step 4 brings new players.
 Step 5 gives people something to collect. Steps 3 and 6 bring players back.
@@ -10,14 +10,14 @@ Step 5 gives people something to collect. Steps 3 and 6 bring players back.
 | Step | What | Why | Size | Status |
 |---|---|---|---|---|
 | 0 | Go online and watch people play | Learn what really bores or confuses them | small | 🔶 online, the rest is open |
-| 1 | City surprises | Every city feels new | large | ✅ done: all eight cities after Rome |
+| 1 | City surprises | Every city feels new | large | ✅ done: every city after Rome |
 | 2 | Clues, and losing points | No more dull waiting, and something at stake | medium | ✅ done. Silly tourists are left for later |
 | 3 | Mission of the day | A reason to come back every day | large | ✅ done |
 | 4 | Challenge a friend | New players for free | medium | ✅ done |
 | 5 | Souvenir album | Something to collect | medium | ✅ done |
 | 6 | Don Mustachio comes alive | More laughs | small | ✅ done |
 | 6b | Rooms with friends, and a plain invitation | Friends bring friends | medium | ✅ done |
-| 7 | Istanbul, Cairo, Petra | More to discover | large | ⬜ **next** |
+| 7 | Istanbul, Cairo, Petra | More to discover | large | ✅ done |
 
 After each step: test, push to `main` (GitHub puts it online), and play it for a few days before starting the next step.
 
@@ -57,6 +57,9 @@ learn the game there.
 | Prague | The Golem goes for a walk | He stands right in front of the crowd |
 | Vienna | A waltz starts | Pairs dance and swap places |
 | Athens | It gets very hot | Everybody puts on the same sun hat |
+| Istanbul | Half-price carpets | Everybody runs to the carpets and mixes there |
+| Cairo | Mummies | Everybody is wrapped in bandages, only the eyes can be seen |
+| Petra | A camel caravan | Two rows of camels walk by in front of the crowd |
 
 Rules for every surprise:
 
@@ -123,8 +126,8 @@ differently and the square mirrored.
 
 ## Step 5: souvenir album (done, 13 December 2026)
 
-Catching the spy gives a sticker for every place where he did a job in that round, with its true story. There are 50 places
-in the nine cities.
+Catching the spy gives a sticker for every place where he did a job in that round, with its true story. There are 68 places
+in the twelve cities.
 
 - An album page for each city. Missing stickers are grey shadows.
 - A full city gives a gold frame next to the player's name on the scoreboard.
@@ -152,9 +155,14 @@ Asked for along the way: friends in one room see who wins the most points. `READ
 - [x] "Invite a friend", a plain invitation to the game
 - [ ] Try a room with real friends for a few days, and see if they come back for it
 
-## Step 7: three more cities
+## Step 7: three more cities (done, 13 December 2026)
 
-Istanbul, Cairo and Petra, each with six places, a mission and its own surprise. `README.md` lists the steps.
+Istanbul, Cairo and Petra, each with six places, a mission and its own surprise. `README.md` lists the steps for the next ones.
+
+- **Istanbul:** Don Mustachio wants the Galata Tower as a pepper mill. He escapes with wings, like in the old story of Hezarfen.
+- **Cairo:** he turns the Great Pyramid into an ice cream cone and escapes in a sailing boat on the Nile.
+- **Petra:** he puts the whole city in a bottle and escapes on a camel.
+- **Twice as many stars** open the next city now: 18, 24, 30, then 36. Cities that were already open stay open.
 
 ## To decide
 

@@ -1,6 +1,6 @@
 # Шпион низ светот (Spy around the world)
 
-A game for phones. Watch the crowd in nine cities from Rome to Athens, work out who the spy is, and arrest them before they escape.
+A game for phones. Watch the crowd in twelve cities from Rome to Petra, work out who the spy is, and arrest them before they escape.
 Players can log in and compete on a scoreboard. Macedonian first, with an English switch.
 
 ## Try it on your computer
@@ -63,6 +63,9 @@ file next to `api.php`.
 | 7 Prague | 7 | 8 | 9 |
 | 8 Vienna | 8 | 9 | 10 |
 | 9 Athens | 9 | 10 | 11 |
+| 10 Istanbul | 10 | 11 | 12 |
+| 11 Cairo | 11 | 12 | 13 |
+| 12 Petra | 12 | 13 | 14 |
 
 - Catching the spy with the **first** arrest doubles the points. The second arrest gives the points in the table.
 - A lost round (the spy escapes, or two wrong arrests) takes away the points in the table. Nobody goes below 0, and stars and
@@ -90,17 +93,19 @@ file next to `api.php`.
 
 - Every city starts with a mission: what Don Mustachio (Дон Мустаќо) is planning, and what the player has to do.
   The end of the round tells whether the city was saved. The texts are `missions` in `spy-site/assets/words.js`.
-- The next city opens when enough **stars** are collected in the one before it: 9 in Rome, 12 in Venice, 15 in Paris and 18 in
+- The next city opens when enough **stars** are collected in the one before it: 18 in Rome, 24 in Venice, 30 in Paris and 36 in
   every city after that. A catch gives one star, one more for the first arrest, and one more after 2 secret jobs at most.
   All of them count double on Normal and three times on Expert, so one catch gives 1 to 9 stars.
 - To change how many stars are needed, edit `needs` in both `app/Crowd.php` and `assets/game.js`. The server checks it for logged-in players.
+- Until 13 December 2026 half as many stars were enough. Cities that were open then stay open: the column `opened` in `spy_stars`.
 - The scoreboard counts points, not stars.
 - The detective sees a question mark for every secret job that has not happened yet.
 - Guests always start at Rome without stars. What they win counts only until they close the page, unless they log in or
   make an account before that.
 - **Surprises**: once in every round, right after an alarm, something happens that belongs to the city: fog in Venice, the lights go out
   in Paris, umbrellas in London, bicycles in Amsterdam, time runs backwards in Berlin, the Golem stands in the way in Prague, a waltz
-  in Vienna, and the same hat for everybody in Athens. Rome has none. The spy does no job while it lasts. How many steps it lasts is `surprise` in `LEVELS`, and which city has which
+  in Vienna, the same hat for everybody in Athens, a carpet sale in Istanbul where everybody runs, mummies in Cairo, and a camel caravan
+  in Petra. Rome has none. The spy does no job while it lasts. How many steps it lasts is `surprise` in `LEVELS`, and which city has which
   is `surprise` in `STAGES`, both in `app/Crowd.php` and the `assets`. The texts are `surprises` in `assets/words.js`.
 - How hard the levels are is in `LEVELS`, in `app/Crowd.php` and `assets/game.js`. Change the number of people, the
   speed (`beat`) and how late the alarm is (`late`) in both files. More people makes a round longer, not harder.
@@ -138,22 +143,28 @@ Players can change or remove their email and delete their whole account in the g
 scrambled and nobody can read them. Emails are readable in this table, so keep your cPanel login safe and do not
 use the addresses for anything else.
 
-## Adding Istanbul and the other cities
+## Adding Dubai and the other cities
 
-The map already has 30 cities with names. Number 10, Istanbul, can be played by itself when you add it to:
+The map already has 30 cities with names. Number 13, Dubai, can be played by itself when you add it to:
 
 1. `STAGES` in `spy-site/app/Crowd.php`: size, places, way out, number of jobs, extra people, extra points
 2. `STAGES` in `spy-site/assets/stages.js`: the same size, places and numbers, plus the pictures and colours
 3. `jobs` in `spy-site/assets/words.js`: two funny jobs and one true story for each place, and one for the way out, in both languages, and how the spy escapes in `WITH` at the top of the file
 4. `missions` in `spy-site/assets/words.js` (both languages), and a `scene` picture in `spy-site/assets/stages.js`
 5. `MOODS` in `spy-site/assets/music.js`, and one colour line in `spy-site/assets/style.css`
+6. `don.cards` and `surprises` in `spy-site/assets/words.js`. A new surprise also needs its sound in `SMALL` in `assets/music.js`, its look in
+   `assets/style.css`, and, when it moves people, the same rule in `upset()` in `app/Crowd.php` and `MOVERS` in `assets/game.js`
+7. the name of the city in `spy-site/share.php`, and the pictures for shared results with `tests/share-pictures.js`
+
+The mission of the day visits every city only while the 5 in `dailyStage()` in `app/Server.php` and the number of cities have no common
+divisor. With 15 cities it has to be another number, for example 7. `tests/crowd.php` checks this.
 
 Then run `php tests/crowd.php`, which plays many rounds and checks that they are fair.
 
 ## Souvenir album
 
 - Catching the spy gives a **sticker** for every place where he did a job in that round, with the true story of the place.
-  There are 50 stickers, 4 to 6 for each city. Challenges give none.
+  There are 68 stickers, 4 to 6 for each city. Challenges give none.
 - The album opens from the map, from the account page and from the result screen. Missing stickers are grey shadows.
 - A city with all its stickers gives the player a gold frame with a star on the scoreboard.
 - Guests keep their stickers only for this visit, and take them along when they log in or make an account.

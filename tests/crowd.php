@@ -34,6 +34,7 @@ function fits(array $look, array $clues): bool
 $rounds = (int)($argv[1] ?? 150);
 $layouts = [];
 $stirred = [];
+$crowded = [];
 echo "stage level     jobs              alarms: first, then every (slowest)   round (longest)   sure after job 1, 2, 3, with a perfect memory\n";
 foreach (Crowd::STAGES as $number => $stage) {
     $surprise = $stage['surprise'] ?? '';
@@ -64,6 +65,9 @@ foreach (Crowd::STAGES as $number => $stage) {
                     check('nobody jumps', $before === null || apart($spot, $before[$id]) <= 1);
                 }
                 if (!empty($step['s'])) {
+                    if ($surprise === 'sale') {
+                        $crowded[count($odd)][] = count(array_filter($step['p'], function ($spot) use ($places) { return apart($spot, $places['carpets']) <= 2; })) / $people;
+                    }
                     $odd[] = $n;
                     check('no alarm during a surprise', !$step['e']);
                     $stirred[$surprise][] = count(array_filter($step['p'], function ($spot, $id) use ($before) { return $spot !== $before[$id]; }, ARRAY_FILTER_USE_BOTH)) / $people;
@@ -138,11 +142,19 @@ foreach (Crowd::STAGES as $number => $stage) {
     }
     check('layouts differ', count($layouts[$number]) > $rounds);
 }
-foreach (['waltz' => .7, 'bikes' => .7, 'backwards' => .2] as $kind => $least) {
+foreach (['waltz' => .7, 'bikes' => .7, 'backwards' => .2, 'sale' => .3] as $kind => $least) {
     $part = array_sum($stirred[$kind]) / count($stirred[$kind]);
     check("the $kind surprise moves people", $part > $least);
     printf("%s: %d%% of the people move at every step\n", $kind, $part * 100);
 }
+$gathered = array_map(function ($parts) { return array_sum($parts) / count($parts); }, $crowded);
+check('the sale brings people to the carpets', $gathered[3] > .62 && $gathered[3] > $gathered[0] + .05);
+printf("sale: %d%% of the people are near the carpets after one step, %d%% after four\n", $gathered[0] * 100, $gathered[3] * 100);
+// The mission of the day: every city comes before one comes again
+for ($day = 20800; $day < 20812; $day++) {
+    $days[] = array_map(['Server', 'dailyStage'], range($day, $day + count(Crowd::STAGES) - 1));
+}
+check('no city twice in a row of days', array_sum(array_map(function ($row) { return count(array_unique($row)); }, $days)) === 12 * count(Crowd::STAGES));
 // The mission of the day: every player gets the same round in other clothes
 $spies = [];
 for ($i = 0; $i < 400; $i++) {

@@ -10,8 +10,8 @@ ini_set('display_errors', '0');
 $config = require __DIR__ . '/app/config.php';
 
 $cities = [
-    'mk' => [1 => 'Рим', 'Венеција', 'Париз', 'Лондон', 'Амстердам', 'Берлин', 'Прага', 'Виена', 'Атина'],
-    'en' => [1 => 'Rome', 'Venice', 'Paris', 'London', 'Amsterdam', 'Berlin', 'Prague', 'Vienna', 'Athens'],
+    'mk' => [1 => 'Рим', 'Венеција', 'Париз', 'Лондон', 'Амстердам', 'Берлин', 'Прага', 'Виена', 'Атина', 'Истанбул', 'Каиро', 'Петра'],
+    'en' => [1 => 'Rome', 'Venice', 'Paris', 'London', 'Amsterdam', 'Berlin', 'Prague', 'Vienna', 'Athens', 'Istanbul', 'Cairo', 'Petra'],
 ];
 $lang = ($_GET['l'] ?? '') === 'en' ? 'en' : 'mk';
 $number = function (string $key, int $most): int {

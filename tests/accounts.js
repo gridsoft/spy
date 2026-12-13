@@ -174,7 +174,7 @@ async function watch(ask, level, jobsWanted, stage = 1) {
 
   // Collecting stars until the next city opens. A guest keeps the stars on the phone.
   const collect = async (ask, kept) => {
-    for (let total = kept.total || 0; total < 9;) {
+    for (let total = kept.total || 0; total < 18;) {
       const r = await watch(ask, 'expert', 2);
       let got = await ask('arrest', { round: r.id, person: r.suspects[0], step: r.step, total, proof: kept.proof || '' });
       if (!got.right && r.suspects[1] !== undefined) got = await ask('arrest', { round: r.id, person: r.suspects[1], step: r.step, total, proof: kept.proof || '' });
@@ -228,7 +228,7 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   // The mission of the day: the same for everybody, one try, nothing to lose
   const asDaily = (who) => (action, data) => who(action, action === 'start' ? { daily: true } : data);
   const today = (await spare('daily')).daily;
-  check('the day says the city, but not the spy', today.stage >= 1 && today.stage <= 9 && today.left > 0 && today.left <= 90000 && !/spy|plan|looks/.test(spare.last), today);
+  check('the day says the city, but not the spy', today.stage >= 1 && today.stage <= 12 && today.left > 0 && today.left <= 90000 && !/spy|plan|looks/.test(spare.last), today);
   const g3 = await watch(asDaily(spare), 'normal', 1);
   let free = await spare('arrest', { round: g3.id, person: g3.suspects[0], step: g3.step });
   if (!free.right) for (const person of g3.suspects.slice(1, 2)) free = await spare('arrest', { round: g3.id, person, step: g3.step });

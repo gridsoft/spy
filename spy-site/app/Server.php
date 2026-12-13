@@ -122,6 +122,11 @@ class Server
             }
             $this->db->exec('ALTER TABLE spy_stars CHANGE stars total SMALLINT UNSIGNED NOT NULL');
         }
+        // The next city used to open with half as many stars. opened = it was already open then, so it stays open. There were nine cities.
+        if (!$this->run("SHOW COLUMNS FROM spy_stars LIKE 'opened'")->fetch()) {
+            $this->db->exec('ALTER TABLE spy_stars ADD opened TINYINT UNSIGNED NOT NULL DEFAULT 0');
+            $this->run('UPDATE spy_stars SET opened = 1 WHERE stage < 9 AND total >= LEAST(18, 6 + 3 * stage)');
+        }
         // The souvenir album: one sticker for every place where the player caught the spy after a job.
         $this->db->exec('CREATE TABLE IF NOT EXISTS spy_stickers (
             user_id INT UNSIGNED NOT NULL,
@@ -222,6 +227,7 @@ class Server
             'place'  => $this->place($user),
             'email'  => self::hint($user['email'] ?? null),
             'stars'  => (object)$this->stars((int)$user['id']),
+            'opened' => $this->opened((int)$user['id']),
             'stickers' => $this->stickers((int)$user['id']),
             'daily'  => $this->dailyState((int)$user['id']),
             'rooms'  => $this->myRooms((int)$user['id']),
@@ -252,7 +258,7 @@ class Server
         }
         self::checkPassword($password);
         $email = self::cleanEmail($email);
-        $this->run('SELECT 1 FROM spy_stars LIMIT 1'); // an older database is upgraded here, before the name is taken
+        $this->run('SELECT opened FROM spy_stars LIMIT 1'); // an older database is upgraded here, before the name is taken
         $this->run('SELECT 1 FROM spy_stickers LIMIT 1');
         $this->run('SELECT 1 FROM spy_daily_results LIMIT 1');
         $this->run('SELECT 1 FROM spy_room_players LIMIT 1');
@@ -435,6 +441,12 @@ class Server
         return array_map('intval', $this->run('SELECT stage, total FROM spy_stars WHERE user_id = ?', [$userId])->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 
+    /** @return int[] the cities after which the next one is open since the time when fewer stars were enough */
+    private function opened(int $userId): array
+    {
+        return array_map('intval', $this->run('SELECT stage FROM spy_stars WHERE user_id = ? AND opened = 1', [$userId])->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     /**
      * A guest's phone keeps the stars itself, together with this proof from the server. It sends both along with the
      * next arrest, and hands them in when making an account. Nobody can write a proof at home.
@@ -503,7 +515,8 @@ class Server
         // Guests are stopped by their phone only, which is enough: their rounds never count.
         if ($user && $stage > 1) {
             $stars = $this->stars((int)$user['id']);
-            if (($stars[$stage - 1] ?? 0) < Crowd::needs($stage - 1) && empty($stars[$stage])) { // a city with stars stays open
+            if (($stars[$stage - 1] ?? 0) < Crowd::needs($stage - 1) && empty($stars[$stage]) // a city with stars stays open
+                && !in_array($stage - 1, $this->opened((int)$user['id']), true)) {
                 throw new PlayerError('locked');
             }
         }
@@ -692,10 +705,10 @@ class Server
         return intdiv(strtotime((new DateTime('now', new DateTimeZone('Europe/Skopje')))->format('Y-m-d') . ' UTC'), 86400);
     }
 
-    /** Another city every day. All nine come before one comes again. */
-    private static function dailyStage(int $day): int
+    /** Another city every day. 5 and the number of cities have no common divisor, so all of them come before one comes again. */
+    public static function dailyStage(int $day): int
     {
-        return $day * 4 % count(Crowd::STAGES) + 1;
+        return $day * 5 % count(Crowd::STAGES) + 1;
     }
 
     /** The round of the day. Whoever comes first makes it, and everybody gets the same one. */
@@ -789,8 +802,8 @@ class Server
         $midnight = new DateTime('tomorrow', new DateTimeZone('Europe/Skopje'));
         return ['daily' => [
             'date'    => gmdate('j.n.', $day * 86400),
-            'stage'   => self::dailyStage($day),
-            'before'  => self::dailyStage($day - 1), // the one for guests
+            'stage'   => $this->dailyPlan($day)['stage'], // not dailyStage(), because a new city must not change a mission that is already made
+            'before'  => $this->dailyPlan($day - 1)['stage'], // the one for guests
             'level'   => self::DAILY_LEVEL,
             'left'    => max(1, $midnight->getTimestamp() - time()),
             'players' => count($rows),

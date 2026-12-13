@@ -5,6 +5,7 @@
  */
 declare(strict_types=1);
 require __DIR__ . '/../spy-site/app/Crowd.php';
+require __DIR__ . '/../spy-site/app/Server.php';
 
 $failed = 0;
 function check(string $what, bool $ok): void
@@ -141,6 +142,46 @@ foreach (['waltz' => .7, 'bikes' => .7, 'backwards' => .2] as $kind => $least) {
     $part = array_sum($stirred[$kind]) / count($stirred[$kind]);
     check("the $kind surprise moves people", $part > $least);
     printf("%s: %d%% of the people move at every step\n", $kind, $part * 100);
+}
+// The mission of the day: every player gets the same round in other clothes
+$spies = [];
+for ($i = 0; $i < 400; $i++) {
+    $stage = $i % count(Crowd::STAGES) + 1;
+    $size = Crowd::STAGES[$stage];
+    $round = Crowd::round('normal', $stage) + ['stage' => $stage];
+    $other = Crowd::disguise($round);
+    $spies[$other['spy'] === $round['spy'] ? 'same' : 'moved'] = true;
+    $near = function (array $plan, array $step): array { // who is next to which place, as signs and not as numbers
+        $all = [];
+        foreach ($plan['places'] as $id => $spot) {
+            $there = [];
+            foreach ($step['p'] as $who => $at) {
+                if (apart($at, $spot) === 1) {
+                    $there[] = implode(',', [(int)($who === $plan['spy']), (int)($plan['looks'][$who][1] > 1), $plan['looks'][$who][5], $plan['looks'][$who][6]]);
+                }
+            }
+            sort($there);
+            $all[$id] = $there;
+        }
+        ksort($all);
+        return $all;
+    };
+    $known = [];
+    foreach ($round['steps'] as $n => $step) {
+        $mine = $other['steps'][$n];
+        check('the same people are next to the same places', $near($round, $step) === $near($other, $mine));
+        check('the same alarms and clues', [$step['e'], $step['c'] ?? null, $step['l'] ?? null] === [$mine['e'], $mine['c'] ?? null, $mine['l'] ?? null]);
+        foreach ($mine['p'] as [$r, $c]) {
+            check('everybody stays on the square', $r >= 0 && $c >= 0 && $r < $size['rows'] && $c < $size['cols']);
+        }
+    }
+    check('the disguise does not tell who was near', !isset($other['there']));
+    check('everybody looks different', count(array_unique(array_map('json_encode', $other['looks']))) === count($other['looks']));
+}
+check('the spy gets another number', isset($spies['moved']));
+foreach ([[[], 0], [[100], 1], [[99], 1], [[98], 0 + 1], [[97], 0], [[100, 99, 98], 3], [[100, 98, 97], 3], [[100, 98, 96], 2], [[99, 98, 97, 96, 95, 94, 92, 91], 8], [[100, 99, 97, 96, 95, 94, 93, 91, 90], 7], [[100, 99, 97, 96, 95, 94, 93, 92, 90], 9]] as [$days, $count]) {
+    $got = Server::streak($days, 100);
+    check('days in a row: ' . implode(' ', $days) . " is $count and not $got", $got === $count);
 }
 echo $failed ? "$failed checks failed.\n" : "All checks passed.\n";
 exit($failed ? 1 : 0);

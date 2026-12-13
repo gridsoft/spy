@@ -62,7 +62,12 @@ function handle(Server $server, array $in): array
             return $server->dare($user, $text('round'));
         case 'dared': // somebody opened the link of a challenge
             return $server->showDare($user, $text('dare')) + ['me' => $server->profile($user)];
+        case 'daily':
+            return $server->daily($user) + ['me' => $server->profile($user)];
         case 'start':
+            if (($in['daily'] ?? null) === true) {
+                return $server->startDaily($user) + ['me' => $server->profile($server->user())];
+            }
             if ($text('dare') !== '') {
                 return $server->startDare($text('dare'));
             }

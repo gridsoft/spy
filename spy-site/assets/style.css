@@ -378,7 +378,7 @@ footer .gamelink{margin:-3px 0 -4px;text-align:center;font-size:14px;line-height
 .rules .pic{flex:none;position:relative;width:78px;height:78px;border:3px solid var(--ink);border-radius:14px;background:#f3c690;overflow:hidden;display:grid;place-items:center}
 .rules .pic>svg{position:relative;width:56px;height:66px;animation:none;margin:0}
 .rules .pic .mascot{width:72px;height:74px}
-.rules .pic i{position:absolute;inset:9px;border-radius:50%;background:var(--red)}
+.rules .pic i{position:absolute;inset:9px;border-radius:50%;background:#ff8a3d}
 .rules .pic .spot{animation:ring 1.2s infinite}
 .rules .pic q{position:absolute;right:3px;top:3px;width:26px;height:24px;border:3px solid var(--ink);border-radius:12px;background:#fff;font-weight:900;font-size:16px;line-height:18px;text-align:center;quotes:none}
 .rules .pic .marked{inset:5px 8px;border-radius:40%;background:var(--sun);border:3px solid var(--ink)}
@@ -628,3 +628,31 @@ footer button.got.gold{background:linear-gradient(135deg,#ffe58a,#ffd23f 60%,#ff
 @media(max-height:700px){.got.mail i{width:62px;height:42px}}
 @media(prefers-reduced-motion:reduce){#stage>.don,.don .mascot{animation:none!important}#stage>.don.gone{display:none}}
 @media(max-height:600px) and (orientation:portrait){#panel:has(.mail) :is(.gamelink,.got u,.way small){display:none}}
+
+/* the mission of the day */
+.plays{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}
+.plays .day{display:flex;align-items:center;justify-content:center;gap:7px;padding:3px 8px;font-size:16px;line-height:1.1;text-align:left;min-width:0}
+.plays .day svg{flex:none;width:34px;height:34px}
+.day b{font-weight:inherit}
+.day i{font-style:normal;white-space:nowrap}
+#links .day.new{background:var(--sun)}
+.daily .facts{display:flex;flex-wrap:wrap;gap:7px}
+.daily .facts b{padding:3px 11px;border:3px solid var(--ink);border-radius:20px;background:#fff;font-size:14.5px;font-weight:800;white-space:nowrap}
+.daily h2 .stars svg{width:24px;height:23px}
+.sheet.mission.daily .picture{flex:none;height:min(200px,24vh);min-height:74px}
+.daily .rest li{min-height:54px}
+.daily .rest .stars{flex:none}
+.daily .rest .stars svg{width:22px;height:21px}
+#panel .today{font-weight:800}
+@media(max-width:350px){.plays .day{font-size:14px;gap:5px;padding-inline:5px}.plays .day svg{width:28px;height:28px}#links .day b{font-size:13px}}
+@media(orientation:landscape) and (max-height:500px){.plays{grid-template-columns:1fr 1.2fr}.plays .day{font-size:14px}.sheet.mission.daily .page{display:grid;grid-template:auto auto auto 1fr/1fr 1fr;gap:8px 18px;align-items:start}.daily .page>*{grid-column:1;width:auto}.sheet.mission.daily .picture{height:24vh;max-height:none;margin:0 0 0 -16px;border-right:3px solid var(--ink)}.daily .page>:is(.rest,.note){grid-area:1/2/5/3;align-self:stretch;padding-top:10px}.daily .page>:is(.wait,.says){grid-column:1/-1}}
+#links .day,.plays .day{position:relative}
+#links .day{max-width:none;flex-shrink:0}
+.day i:not(:empty){position:absolute;right:-5px;top:-11px;padding:0 6px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-size:12.5px;line-height:17px}
+#links .day span{overflow:visible}
+#links .book{min-width:0;flex-shrink:1}
+.plays .day.new:has(i:empty)::after{content:"";position:absolute;right:-5px;top:-6px;width:15px;height:15px;border:3px solid var(--ink);border-radius:50%;background:#ff8a3d}
+@media(orientation:portrait){.sheet.mission.daily .page:not(:has(.rest)) .picture{flex:1 1 200px;height:auto;max-height:330px}}
+.daily .rest .won{fill:#ff9f1c}
+@media(max-width:350px){.daily .foot .plain{font-size:14.5px;padding-inline:2px}}
+@media(orientation:landscape) and (max-height:500px){#banner{font-size:13.5px;padding-inline:9px}}

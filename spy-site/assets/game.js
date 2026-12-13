@@ -306,7 +306,7 @@ function dress() {
 /** The surprise of the city begins or ends: the stage shows it, the banner tells it, the music plays along. */
 function surprise() {
   const kind = g.strange && !g.over ? g.S.surprise : '', banner = $('banner');
-  const tell = g.leaving ? T.leave(g.leaving) : kind ? T.surprises[kind][g.mode] : '';
+  const tell = g.leaving || (kind ? T.surprises[kind][g.mode] : '');
   if (banner.textContent !== tell) banner.textContent = tell;
   banner.hidden = !tell;
   if ((stage.dataset.surprise || '') === kind) return;
@@ -564,14 +564,14 @@ function homePanel(n) {
   }
 }
 
-/** Before a round: the mission, and the rules for whoever has not read them. again = straight into the next round. dare = the challenge of a friend. */
-function brief(mode, again, dare) {
+/** Before a round: the mission, and the rules for whoever has not read them. again = straight into the next round. special = {dare} for the challenge of a friend, {daily} for the mission of the day. */
+function brief(mode, again, special) {
   clearTimeout(timer);
   clearTimeout(talkTimer);
   playing(false);
   news('');
   g = newGame(mode);
-  g.dare = dare;
+  Object.assign(g, special);
   Album.calm();
   panel.className = '';
   build(); paint(); drawHead();
@@ -636,7 +636,7 @@ function controls() {
     if (g.aim) news(T.freeze);
     else if (!g.event && g.wrong == null) {
       if (g.said) news(joke(g.said)[1], false, g.said); // stays until the next job, so there is time to read it
-      else news(g.dare ? Dare.first(g.dare) : T.watch);
+      else news(g.dare ? Dare.first(g.dare) : g.daily ? T.daily.first : T.watch);
     }
     const early = !g.done.length; // nothing to go on yet, so no guessing
     const sure = !early && !g.aim && g.done.length > 1 && keep.get('learnt', 0) < 3;
@@ -770,7 +770,7 @@ function end() {
   // How the mission ended: the spy either got what he came for, or not.
   const M = T.missions[stageNo - 1], saved = g.over === 'caught' || g.over === 'late';
   text = (saved && won ? `<b>${M.won}</b> ${M.cheer}${g.mode === 'detective' ? '' : ' ' + text}` : `${text} <b>${saved ? M.won : M.lost}</b>`);
-  if (g.dare) { Dare.end(text); Don.react(); return; }
+  if (g.dare || g.daily) { (g.dare ? Dare : Daily).end(text); Don.react(); return; }
   panel.replaceChildren();
   const title = add('h2', won ? T.win : T.lose, panel), nextCity = STAGES[stageNo] && T.cities[stageNo][0];
   if (won) Music.win(g.stars || 1, .75); // he grumbles first

@@ -2,7 +2,7 @@
 
 Goal: make the game more fun, and give people a reason to come back tomorrow.
 
-**Done:** steps 1, 2, 4, 5 and 6. **Next:** step 3, the mission of the day. Step 0 is partly done.
+**Done:** steps 1 to 6. **Next:** step 7, three more cities. Step 0 is partly done.
 
 Steps 1 and 2 made every city different and gave the detective something to do all the time. Step 4 brings new players.
 Step 5 gives people something to collect. Steps 3 and 6 bring players back.
@@ -12,11 +12,11 @@ Step 5 gives people something to collect. Steps 3 and 6 bring players back.
 | 0 | Go online and watch people play | Learn what really bores or confuses them | small | 🔶 online, the rest is open |
 | 1 | City surprises | Every city feels new | large | ✅ done: all eight cities after Rome |
 | 2 | Clues, and losing points | No more dull waiting, and something at stake | medium | ✅ done. Silly tourists are left for later |
-| 3 | Mission of the day | A reason to come back every day | large | ⬜ **next** |
+| 3 | Mission of the day | A reason to come back every day | large | ✅ done |
 | 4 | Challenge a friend | New players for free | medium | ✅ done |
 | 5 | Souvenir album | Something to collect | medium | ✅ done |
 | 6 | Don Mustachio comes alive | More laughs | small | ✅ done |
-| 7 | Istanbul, Cairo, Petra | More to discover | large | ⬜ |
+| 7 | Istanbul, Cairo, Petra | More to discover | large | ⬜ **next** |
 
 After each step: test, push to `main` (GitHub puts it online), and play it for a few days before starting the next step.
 
@@ -86,13 +86,13 @@ Left for later, if quiet moments remain:
 - [ ] **Silly tourists**: an innocent tourist chases a pigeon or takes 40 photos of a shoe, as a small bubble above the person, never in red.
       `app/Crowd.php` plans it, and the spy can be silly too, so it gives nothing away
 
-## Step 3: mission of the day
+## Step 3: mission of the day (done, 13 December 2026)
 
 Everybody gets the same round, once a day. It changes at midnight in Skopje.
 
 - A big button on the first page and on the map: "Mission of the day".
 - One try. It can be in a city the player has not opened yet, as a taste of what is coming.
-- Its own scoreboard for the day: caught with the first arrest, then fewest secret jobs, then fastest.
+- Its own list for the day: more stars win, and with the same stars the faster one, the same rule as for challenges.
 - Days in a row: 🔥 5. Missing one day a week is forgiven.
 - The result can be shared without telling who the spy was.
 
@@ -100,10 +100,11 @@ Playing it needs an account. A guest could otherwise look at the answer first an
 mission instead. To make telling a friend the answer harder, every player gets the same round with the people dressed
 differently and the square mirrored.
 
-- [ ] New tables `spy_daily` (the round of each day) and `spy_daily_results` (one row for each player and day)
-- [ ] Two new actions in `api.php`, and the day's board
-- [ ] First page, map button, result screen, share picture
-- [ ] `tests/accounts.js`: only one try, same round for everyone, guests kept out, the midnight change, days in a row
+- [x] New tables `spy_daily` (the round of each day) and `spy_daily_results` (one row for each player and day)
+- [x] A new action `daily` in `api.php`, and the day's board
+- [x] First page, map button, result screen, and a message with a link to share
+- [x] Tests: only one try, same round for everyone, guests get the one of yesterday, days in a row
+- [ ] Look at it after a real midnight. The tests do not wait for one
 
 **Done when** two people can compare their result of the same day.
 
@@ -147,9 +148,9 @@ Istanbul, Cairo and Petra, each with six places, a mission and its own surprise.
 
 ## To decide
 
-We continue with the suggestion unless you choose something else.
+The game was built with these answers. Say so if you want something else.
 
-| Question | Suggestion |
+| Question | Built as |
 |---|---|
 | Does the mission of the day give points? | Yes, the same as a normal round, once a day |
 | Must people have an account for the mission of the day? | Yes |

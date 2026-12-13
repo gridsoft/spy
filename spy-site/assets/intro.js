@@ -69,13 +69,16 @@ const Intro = (() => {
     const goal = add('p', STAR, box);
     goal.className = 'goal';
     goal.append(I.goal);
-    box.append(btn(T.play, 'go', hide));
+    const plays = add('div', '', box);
+    plays.className = 'plays';
+    plays.append(btn(T.play, 'go', hide), btn('', '', Daily.open));
     add('div', '', box).className = 'doors';
     doors();
     behind(true);
   }
-  /** The last button changes after logging in. */
+  /** The last button changes after logging in, and the mission of the day after playing it. */
   function doors() {
+    Daily.dress(box.querySelector('.plays').lastChild);
     const row = box.lastChild;
     row.replaceChildren();
     for (const [icon, text, go] of [[ASK, T.howTo, openRules], [CUP, T.board, openBoard], [me ? cartoon(me.name, true) : PERSON, me ? me.name : T.login, () => (me ? openAccount() : openForm('login'))]]) {

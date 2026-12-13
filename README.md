@@ -167,6 +167,18 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 - After three catches in one city he remembers the player ("You again?!"). Only the phone counts this.
 - His lines and postcards are `don` in `assets/words.js`. A new city needs one more line in `cards`.
 
+## Mission of the day
+
+- Everybody gets **the same round once a day**, in another city every day, also in one that is still locked. The new one starts at midnight
+  in Skopje. The button is on the first page and on the map.
+- There is **one try**, and it needs an account. Guests play the mission of yesterday, so nobody can look at the answer first and then log in.
+- Every player sees the people in other clothes and the square mirrored, so a friend cannot tell who the spy was (`disguise` in `app/Crowd.php`).
+- It gives normal points and stickers, but no city stars. A lost mission takes no points away. Leaving before the first alarm gives the try back.
+- The list of the day: more stars win, and with the same stars the faster one.
+- 🔥 counts the days in a row. One missed day in seven is forgiven.
+- The level is `DAILY_LEVEL` in `app/Server.php`. The rounds are kept in `spy_daily` and the results in `spy_daily_results`.
+  After a change to how rounds are written (`app/Crowd.php`), empty `spy_daily` and the next player makes a new one.
+
 ## Challenge a friend
 
 - After a round as the detective, *Challenge a friend* makes a link for Viber, WhatsApp or any other app. It opens **exactly the same round**:
@@ -193,6 +205,7 @@ Then run `php tests/crowd.php`, which plays many rounds and checks that they are
 | `spy-site/assets/share.js`, `spy-site/share.php` | Sharing results on Instagram and Facebook |
 | `spy-site/assets/don.js` | Don Mustachio at the end of a round, and his postcards |
 | `spy-site/assets/album.js` | The souvenir album |
+| `spy-site/assets/daily.js` | The mission of the day. Its link goes through `share.php` too |
 | `spy-site/assets/dare.js` | Challenge a friend. The link goes through `share.php` too |
 | `spy-site/assets/intro.js` | The first page: the story as a comic, and "How to play" |
 | `tests/crowd.php` | Checks that rounds are fair |

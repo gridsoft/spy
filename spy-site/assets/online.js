@@ -35,7 +35,7 @@ async function startRound() {
   if (game.asking) return;
   game.asking = true;
   button.textContent = T.loading;
-  const answer = await ask('start', game.dare ? { dare: game.dare.id } : { level, stage: stageNo });
+  const answer = await ask('start', game.dare ? { dare: game.dare.id } : game.daily ? { daily: true } : { level, stage: stageNo });
   if (g !== game) return; // left while waiting
   game.asking = false;
   if (answer.error) {
@@ -138,15 +138,15 @@ async function accuse(id) {
 }
 
 /** What leaving now costs: a round left after the first alarm is a lost one. */
-const stake = () => (me && g.round && !g.dare && g.mode === 'detective' && !g.over && g.done.length ? Math.min(me.points, worth(level) / 2) : 0);
+const stake = () => (me && g.round && !g.dare && !g.daily && g.mode === 'detective' && !g.over && g.done.length ? Math.min(me.points, worth(level) / 2) : 0);
 
-/** The ✕ of a round. When it costs points it has to be tapped twice. */
+/** The ✕ of a round. When it costs points, or the only try of the day, it has to be tapped twice. */
 async function leave() {
-  const game = g, cost = stake();
-  if (cost && !game.leaving) {
-    game.leaving = cost;
+  const game = g, cost = stake(), warn = cost ? T.leave(cost) : me && g.daily && g.round && !g.over && g.done.length ? T.daily.leave : '';
+  if (warn && !game.leaving) {
+    game.leaving = warn;
     surprise();
-    setTimeout(() => { game.leaving = 0; if (g === game) surprise(); }, 3500);
+    setTimeout(() => { game.leaving = ''; if (g === game) surprise(); }, 3500);
     return;
   }
   home();
@@ -222,7 +222,7 @@ function leaveSheet() {
 function addLinks() {
   const row = add('div', '', stage);
   row.id = 'links';
-  row.append(btn('', '', openBoard), btn('', '', () => (me ? openAccount() : openForm('login'))), btn('', 'book', () => Album.open(stageNo)));
+  row.append(btn('', '', openBoard), btn('', '', () => (me ? openAccount() : openForm('login'))), btn('', 'book', () => Album.open(stageNo)), btn('', '', Daily.open));
   refreshLinks();
 }
 function refreshLinks() {
@@ -230,7 +230,8 @@ function refreshLinks() {
   const row = $('links');
   if (!row) return;
   row.firstChild.innerHTML = CUP + '<span></span>';
-  const [, account, book] = row.children;
+  const [, account, book, day] = row.children;
+  Daily.dress(day);
   account.innerHTML = (me ? cartoon(me.name, true) : PERSON) + '<span></span>';
   book.innerHTML = Album.ICON + '<span></span>';
   row.firstChild.lastChild.textContent = T.board;
@@ -440,8 +441,8 @@ function passwordField(form, isNew, label = T.password) {
   return input;
 }
 
-/** mode is 'login' or 'register'. */
-function openForm(mode) {
+/** mode is 'login' or 'register'. after = where to go then, when it is not the game. */
+function openForm(mode, after) {
   const isNew = mode === 'register';
   const page = openSheet(isNew ? T.register : T.login);
   const form = add('form', '', page);
@@ -456,9 +457,10 @@ function openForm(mode) {
     guest = {}; // the stars and stickers belong to the account now
     Album.forget();
     leaveSheet();
+    after?.();
   });
   if (!isNew) page.append(btn(T.forgot, 'plain', openForgot));
-  page.append(btn(isNew ? T.haveAccount : T.noAccount, 'plain', () => openForm(isNew ? 'login' : 'register')));
+  page.append(btn(isNew ? T.haveAccount : T.noAccount, 'plain', () => openForm(isNew ? 'login' : 'register', after)));
 }
 
 function openForgot() {
@@ -531,15 +533,15 @@ function openRemove() {
 home();
 const token = resetLink();
 Intro.show();
-const dared = Dare.link();
-if (dared) Intro.show(); // maybe in another language now
-if (token) openReset(token); else if (dared) Dare.open(dared);
+const dared = Dare.link(), daily = Daily.link();
+if (dared || daily) Intro.show(); // maybe in another language now
+if (token) openReset(token); else if (dared) Dare.open(dared); else if (daily) Daily.open();
 ask('board').then(() => { // now we know who is playing
   if (g.mode === 'map') home();
   Intro.refresh();
 });
 addEventListener('hashchange', () => {
-  const again = resetLink(), dare = Dare.link();
-  if (again || dare) home();
-  if (again) openReset(again); else if (dare) Dare.open(dare);
+  const again = resetLink(), dare = Dare.link(), day = Daily.link();
+  if (again || dare || day) home();
+  if (again) openReset(again); else if (dare) Dare.open(dare); else if (day) Daily.open();
 });

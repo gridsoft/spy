@@ -110,6 +110,41 @@ class Crowd
         return $round;
     }
 
+    /**
+     * The same round, but nobody can tell a friend who it was: the square may be mirrored, the people wear other
+     * colours, and they come in another order. Who has a hat, a bag or sunglasses stays the same, so every clue still fits.
+     */
+    public static function disguise(array $plan): array
+    {
+        $mix = function (array $list): array {
+            for ($i = count($list) - 1; $i > 0; $i--) {
+                $j = random_int(0, $i);
+                [$list[$i], $list[$j]] = [$list[$j], $list[$i]];
+            }
+            return $list;
+        };
+        $size = self::STAGES[$plan['stage']];
+        [$upside, $mirror] = [random_int(0, 1), random_int(0, 1)];
+        $turn = function (array $spot) use ($size, $upside, $mirror): array {
+            return [$upside ? $size['rows'] - 1 - $spot[0] : $spot[0], $mirror ? $size['cols'] - 1 - $spot[1] : $spot[1]];
+        };
+        $order = $mix(range(0, count($plan['looks']) - 1)); // new number => old number
+        $coats = $mix(range(0, 7));
+        $heads = array_merge($mix([0, 1]), $mix([2, 3, 4])); // hair stays hair, and a hat stays a hat
+        $plan['places'] = array_map($turn, $plan['places']);
+        foreach ($plan['steps'] as &$step) {
+            $step['p'] = array_map(function ($old) use ($step, $turn) { return $turn($step['p'][$old]); }, $order);
+        }
+        unset($step);
+        $plan['looks'] = array_map(function ($old) use ($plan, $coats, $heads) {
+            [$coat, $head, , , , $glasses, $bag] = $plan['looks'][$old];
+            return [$coats[$coat], $heads[$head], random_int(0, 3), random_int(0, 4), ($coats[$coat] + 2 + random_int(0, 4)) % 8, $glasses, $bag];
+        }, $order);
+        $plan['spy'] = array_search($plan['spy'], $order, true);
+        unset($plan['there']);
+        return $plan;
+    }
+
     /** Harder level and later stage are worth more. Catching the spy with the first arrest doubles it. */
     public static function points(string $level, int $stage): int
     {

@@ -216,7 +216,16 @@ const WORDS = {
       won: 'Ти победи!', lost: (name) => `${name} победи!`, draw: 'Нерешено!', back: 'Врати предизвик!', tell: 'Прати резултат', tellHint: 'Кажи му на твојот пријател како заврши!',
       result: (best, mine, yours) => `${best > 0 ? 'Те победив!' : best < 0 ? 'Ме победи!' : 'Нерешено!'} Јас: ${mine}. Ти: ${yours}.`,
     },
+    daily: {
+      name: 'Мисија на денот', rule: 'Сите ја играат истата мисија. Имаш само еден обид!', first: 'Еден обид! Гледај внимателно!',
+      guest: 'Најави се за да ја играш денешната мисија. Или пробај ја вчерашната!', yesterday: 'Вчерашната', was: 'Ова беше вчерашната мисија. Најави се и играј ја денешната!',
+      next: (h, m) => `Нова за ${h ? h + ' ч ' : ''}${m} мин`, streak: (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'ден' : 'дена'} по ред`,
+      nobody: 'Денес уште никој не ја одиграл. Почни ти!', place: (n, of) => `Денес си ${n}. од ${of}`, used: 'Денешниот обид е искористен.', escaped: 'Денес шпионот ти избега!',
+      tomorrow: 'Дојди пак утре, те чека нова мисија!', list: 'Денешна табела', leave: 'Само еден обид! Допри ✕ пак', hint: 'Кажи им на пријателите! Сите ја играат истата мисија, но само денес.',
+      tell: (date, city, r, n, of) => `Мисија на денот ${date} ${city}: ${r ? `${r}, ${n}. место од ${of}` : 'Дон Мустаќо ми избега'}. Имаш еден обид. Можеш ли подобро?`,
+    },
     errors: {
+      dailyDone: 'Веќе ја одигра денешната мисија. Утре има нова!',
       oldDare: 'Овој предизвик веќе не постои. Предизвиците важат 30 дена.',
       badName: 'Името треба да има од 3 до 16 знаци, само букви на едно писмо (кирилица или латиница) и бројки.',
       shortPassword: 'Лозинката треба да има најмалку 8 знаци.', longPassword: 'Лозинката е предолга.',
@@ -510,7 +519,16 @@ const WORDS = {
       won: 'You win!', lost: (name) => `${name} wins!`, draw: 'A draw!', back: 'Challenge back!', tell: 'Send result', tellHint: 'Tell your friend how it ended!',
       result: (best, mine, yours) => `${best > 0 ? 'I beat you!' : best < 0 ? 'You beat me!' : 'A draw!'} Me: ${mine}. You: ${yours}.`,
     },
+    daily: {
+      name: 'Daily mission', rule: 'Everybody plays the same mission. You have only one try!', first: 'One try! Watch closely!',
+      guest: 'Log in to play today’s mission. Or try the one from yesterday!', yesterday: 'Yesterday’s', was: 'This was yesterday’s mission. Log in and play the one of today!',
+      next: (h, m) => `New one in ${h ? h + ' h ' : ''}${m} min`, streak: (n) => `${n} ${n === 1 ? 'day' : 'days'} in a row`,
+      nobody: 'Nobody has played it yet today. You can start!', place: (n, of) => `Today: number ${n} of ${of}`, used: 'You have used today’s try.', escaped: 'The spy got away today!',
+      tomorrow: 'Come back tomorrow for a new mission!', list: 'Today’s list', leave: 'Only one try! Tap ✕ again', hint: 'Tell your friends! Everybody plays the same mission, but only today.',
+      tell: (date, city, r, n, of) => `Daily mission ${date} ${city}: ${r ? `${r}, number ${n} of ${of}` : 'Don Mustachio got away from me'}. You have one try. Can you do better?`,
+    },
     errors: {
+      dailyDone: 'You have already played today’s mission. There is a new one tomorrow!',
       oldDare: 'This challenge is gone. Challenges work for 30 days.',
       badName: 'The name needs 3 to 16 characters, only letters of one alphabet and numbers.',
       shortPassword: 'The password needs at least 8 characters.', longPassword: 'The password is too long.',

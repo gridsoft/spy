@@ -53,14 +53,14 @@ const Dare = (() => {
       revenge = false;
       remember('mydares', [answer.dare]);
       const r = { stars: game.over === 'caught' ? game.stars : 0, sec: game.sec };
-      send(T.dare.title, T.dare.hint, T.dare.ask(T.cities[stageNo - 1][0], r.stars && score(r)), answer.dare);
+      send(T.dare.title, T.dare.hint, T.dare.ask(T.cities[stageNo - 1][0], r.stars && score(r)), address(answer.dare));
     });
     return b;
   }
 
   /** Where to send a message with the link. The game sends nothing by itself. */
-  function send(title, hint, text, id) {
-    const page = openSheet(title), sheet = page.parentNode, link = address(id), all = `${text} ${link}`;
+  function send(title, hint, text, link) {
+    const page = openSheet(title), sheet = page.parentNode, all = `${text} ${link}`;
     sheet.classList.add('sharing', 'sending');
     const says = add('div', MASCOT, page);
     says.className = 'says';
@@ -117,17 +117,18 @@ const Dare = (() => {
     add('h2', '', page).textContent = mine ? T.dare.mine : before ? T.dare.done : T.dare.calls(friend(d));
     if (!mine) versus(d, before, page);
     add('p', '', page).textContent = mine ? T.dare.mineHint : before ? T.dare.doneHint : d.stars ? T.dare.same : T.dare.sameLost;
-    if (mine) foot.append(btn(T.play, 'plain', leave), btn(T.dare.sendAgain, 'go', () => send(T.dare.title, T.dare.hint, T.dare.ask(city, d.stars && score(d)), id)));
+    if (mine) foot.append(btn(T.play, 'plain', leave), btn(T.dare.sendAgain, 'go', () => send(T.dare.title, T.dare.hint, T.dare.ask(city, d.stars && score(d)), address(id))));
     else if (before) foot.append(btn(T.play, 'plain', leave), btn(T.dare.back, 'go', strikeBack));
-    else foot.append(btn(T.accept, 'go', () => { closeSheet(); Intro.hide(); play(d); }));
+    else foot.append(btn(T.accept, 'go', () => { closeSheet(); Intro.hide(); borrow(d, { dare: d }); }));
   }
 
-  function play(d) {
+  /** A round in the city and on the level of somebody else. special goes to brief(). */
+  function borrow(d, special) {
     clearTimeout(timer);
     usual ??= level;
     level = d.level;
     stageNo = d.stage;
-    brief('detective', true, d);
+    brief('detective', true, special);
   }
   /** Back on the map the player has the own level again. */
   function restore() {
@@ -156,10 +157,10 @@ const Dare = (() => {
     const row = add('div', '', panel);
     row.className = 'two';
     row.append(
-      btn(T.dare.tell, 'line', () => send(T.dare.tell, T.dare.tellHint, T.dare.result(best, score(mine), score(d)), d.id)),
+      btn(T.dare.tell, 'line', () => send(T.dare.tell, T.dare.tellHint, T.dare.result(best, score(mine), score(d)), address(d.id))),
       btn(T.play, '', home));
     panel.append(btn(T.dare.back, 'go', strikeBack));
   }
 
-  return { button, link, open, restore, end, first: (d) => T.dare.beat(friend(d), score(d), d.stars) };
+  return { button, link, open, borrow, send, restore, end, first: (d) => T.dare.beat(friend(d), score(d), d.stars) };
 })();

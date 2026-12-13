@@ -16,6 +16,7 @@ class Server
     const CHUNK = 5;       // steps sent to the phone at a time
     const BOARD_PAGE = 50; // players sent at a time
     const RESET_MINUTES = 60;
+    const DAILY_LEVEL = 'normal'; // the mission of the day
     const DARE_DAYS = 30;  // how long a challenge to a friend works
 
     /** Characters of the game on the scoreboard, so there is always somebody to overtake. The English names are in assets/words.js. */
@@ -142,6 +143,25 @@ class Server
         if (!$this->run("SHOW COLUMNS FROM spy_rounds LIKE 'dare'")->fetch()) {
             $this->db->exec('ALTER TABLE spy_rounds ADD stars TINYINT UNSIGNED NULL, ADD step INT UNSIGNED NULL, ADD dare CHAR(12) CHARACTER SET ascii NULL');
         }
+        // The mission of the day. day = days since 1970, as people in Skopje count them. In spy_rounds: the mission it belongs to.
+        if (!$this->run("SHOW COLUMNS FROM spy_rounds LIKE 'day'")->fetch()) {
+            $this->db->exec('ALTER TABLE spy_rounds ADD day INT UNSIGNED NULL');
+        }
+        $this->db->exec('CREATE TABLE IF NOT EXISTS spy_daily (
+            day INT UNSIGNED NOT NULL PRIMARY KEY,
+            plan MEDIUMTEXT NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+        // stars and sec are empty until the round is over. sec is 0 without a catch.
+        $this->db->exec('CREATE TABLE IF NOT EXISTS spy_daily_results (
+            day INT UNSIGNED NOT NULL,
+            user_id INT UNSIGNED NOT NULL,
+            stars TINYINT UNSIGNED NULL,
+            sec INT UNSIGNED NULL,
+            ended_at INT UNSIGNED NOT NULL DEFAULT 0,
+            PRIMARY KEY (day, user_id),
+            KEY user_id (user_id, day),
+            FOREIGN KEY (user_id) REFERENCES spy_users (id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
         $this->db->exec('CREATE TABLE IF NOT EXISTS spy_dares (
             id CHAR(12) CHARACTER SET ascii NOT NULL PRIMARY KEY,
             round CHAR(32) CHARACTER SET ascii NOT NULL UNIQUE,
@@ -199,6 +219,7 @@ class Server
             'email'  => self::hint($user['email'] ?? null),
             'stars'  => (object)$this->stars((int)$user['id']),
             'stickers' => $this->stickers((int)$user['id']),
+            'daily'  => $this->dailyState((int)$user['id']),
         ];
     }
 
@@ -228,6 +249,7 @@ class Server
         $email = self::cleanEmail($email);
         $this->run('SELECT 1 FROM spy_stars LIMIT 1'); // an older database is upgraded here, before the name is taken
         $this->run('SELECT 1 FROM spy_stickers LIMIT 1');
+        $this->run('SELECT 1 FROM spy_daily_results LIMIT 1');
         $this->limit('register', 30, 3600);
         try {
             $this->run('INSERT INTO spy_users (name, name_key, password, email, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -481,26 +503,31 @@ class Server
         }
         $this->limit('start', 600, 3600);
         if ($user) {
-            // One round at a time. It counts as played from the start, and one left in the middle is a lost one.
-            foreach ($this->run('SELECT id FROM spy_rounds WHERE user_id = ? AND open = 1 AND dare IS NULL', [$user['id']])->fetchAll() as $left) {
-                try {
-                    $this->quit($user, $left['id']);
-                } catch (PlayerError $e) { // just ended by another tap
-                }
-            }
+            $this->settle($user);
             $this->run('UPDATE spy_users SET played = played + 1 WHERE id = ?', [$user['id']]);
         }
         return $this->deal(Crowd::round($level, $stage) + ['stage' => $stage, 'level' => $level], $user['id'] ?? null, null);
     }
 
+    /** One round at a time. It counts as played from the start, and one left in the middle is a lost one. */
+    private function settle(array $user): void
+    {
+        foreach ($this->run('SELECT id FROM spy_rounds WHERE user_id = ? AND open = 1 AND dare IS NULL', [$user['id']])->fetchAll() as $left) {
+            try {
+                $this->quit($user, $left['id']);
+            } catch (PlayerError $e) { // just ended by another tap
+            }
+        }
+    }
+
     /** Begins a round. One that belongs to a challenge has no player and no points, so it can never count. */
-    private function deal(array $plan, ?int $userId, ?string $dare): array
+    private function deal(array $plan, ?int $userId, ?string $dare, ?int $day = null): array
     {
         $this->run('DELETE FROM spy_rounds WHERE started_ms < ?', [self::ms() - 3600000]);
         $id = bin2hex(random_bytes(16));
         $sent = self::CHUNK + 1;
-        $this->run('INSERT INTO spy_rounds (id, user_id, beat, points, plan, sent, arrests, started_ms, dare) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$id, $userId, Crowd::LEVELS[$plan['level']]['beat'], $dare === null ? Crowd::points($plan['level'], $plan['stage']) : 0, json_encode($plan), $sent, self::ARRESTS, self::ms(), $dare]);
+        $this->run('INSERT INTO spy_rounds (id, user_id, beat, points, plan, sent, arrests, started_ms, dare, day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$id, $userId, Crowd::LEVELS[$plan['level']]['beat'], $dare === null ? Crowd::points($plan['level'], $plan['stage']) : 0, json_encode($plan), $sent, self::ARRESTS, self::ms(), $dare, $day]);
         return ['round' => $id, 'arrests' => self::ARRESTS, 'places' => $plan['places'], 'looks' => $plan['looks'], 'steps' => array_slice($plan['steps'], 0, $sent)];
     }
 
@@ -560,6 +587,7 @@ class Server
                 throw new PlayerError('roundOver');
             }
             $this->run('UPDATE spy_rounds SET open = 0, stars = 0, step = ? WHERE id = ?', [$round['plan']['last'], $id]);
+            $this->endDaily($round, 0, 0);
             return ['spy' => $round['plan']['spy'], 'lost' => $this->lose($round)];
         });
     }
@@ -571,6 +599,11 @@ class Server
             $round = $this->round($id, $user);
             $this->run('UPDATE spy_rounds SET open = 0 WHERE id = ?', [$id]);
             $began = self::ms() > $round['started_ms'] + $round['plan']['first'] * $round['beat'];
+            if ($began) {
+                $this->endDaily($round, 0, 0);
+            } elseif ($round['day'] !== null && $round['user_id']) { // nothing has happened yet, so the one try is still there
+                $this->run('DELETE FROM spy_daily_results WHERE day = ? AND user_id = ?', [$round['day'], $round['user_id']]);
+            }
             return ['lost' => $began ? $this->lose($round) : 0];
         });
     }
@@ -578,7 +611,7 @@ class Server
     /** A lost round costs as many points as a catch brings (without the double for the first arrest), but nobody goes below 0. */
     private function lose(array $round): int
     {
-        if (!$round['user_id']) {
+        if (!$round['user_id'] || $round['day'] !== null) { // the mission of the day has only one try, so it takes nothing away
             return 0;
         }
         $has = (int)$this->run('SELECT points FROM spy_users WHERE id = ? FOR UPDATE', [$round['user_id']])->fetchColumn();
@@ -610,6 +643,9 @@ class Server
             $quick = count($jobs) <= self::QUICK;
             $stars = $right ? 1 + (int)$firstTry + (int)$quick : 0;
             $this->run('UPDATE spy_rounds SET arrests = ?, open = ?, stars = ?, step = ? WHERE id = ?', [$left, $over ? 0 : 1, $over ? $stars : null, $step, $id]);
+            if ($over) {
+                $this->endDaily($round, $stars, $right ? self::seconds($plan, $step) : 0);
+            }
             if ($right && $user) {
                 $this->run('UPDATE spy_users SET points = points + ?, caught = caught + 1, caught_at = ? WHERE id = ?',
                     [$points, time(), $user['id']]);
@@ -617,21 +653,142 @@ class Server
             $answer = ['right' => $right, 'left' => $left, 'points' => $points, 'firstTry' => $right && $firstTry, 'spy' => $over ? $plan['spy'] : null, 'lost' => $over && !$right ? $this->lose($round) : 0, 'sec' => self::seconds($plan, $step)];
             if ($right) {
                 $gain = $stars * Crowd::LEVELS[$plan['level']]['points']; // double on Normal, three times on Expert
-                $answer += ['stars' => $stars, 'quick' => $quick, 'gain' => $round['dare'] === null ? $gain : 0];
+                $city = $round['dare'] === null && $round['day'] === null; // only these count for the city, or a locked one would open
+                $answer += ['stars' => $stars, 'quick' => $quick, 'gain' => $city ? $gain : 0];
                 if ($round['dare'] !== null) {
                     return $answer;
                 }
                 if ($user) {
-                    $this->run('INSERT INTO spy_stars (user_id, stage, total) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE total = LEAST(60000, total + VALUES(total))',
-                        [$user['id'], $plan['stage'], $gain]);
+                    if ($city) {
+                        $this->run('INSERT INTO spy_stars (user_id, stage, total) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE total = LEAST(60000, total + VALUES(total))',
+                            [$user['id'], $plan['stage'], $gain]);
+                    }
                     $answer += ['fresh' => $this->stick((int)$user['id'], $jobs)]; // a sticker for every place he worked at
                 } else {
-                    $total = $gain + ($this->proven($plan['stage'], $total, $proof) ? $total : 0);
-                    $answer += ['total' => $total, 'proof' => $this->proof($plan['stage'], $total), 'stickers' => array_combine($jobs, array_map([$this, 'stickerProof'], $jobs))];
+                    if ($city) {
+                        $total = $gain + ($this->proven($plan['stage'], $total, $proof) ? $total : 0);
+                        $answer += ['total' => $total, 'proof' => $this->proof($plan['stage'], $total)];
+                    }
+                    $answer += ['stickers' => array_combine($jobs, array_map([$this, 'stickerProof'], $jobs))];
                 }
             }
             return $answer;
         });
+    }
+
+    // --------------------------------------------------- mission of the day
+
+    /** The number of today. It changes at midnight in Skopje. */
+    private static function today(): int
+    {
+        return intdiv(strtotime((new DateTime('now', new DateTimeZone('Europe/Skopje')))->format('Y-m-d') . ' UTC'), 86400);
+    }
+
+    /** Another city every day. All nine come before one comes again. */
+    private static function dailyStage(int $day): int
+    {
+        return $day * 4 % count(Crowd::STAGES) + 1;
+    }
+
+    /** The round of the day. Whoever comes first makes it, and everybody gets the same one. */
+    private function dailyPlan(int $day): array
+    {
+        $find = function () use ($day) {
+            return $this->run('SELECT plan FROM spy_daily WHERE day = ?', [$day])->fetchColumn();
+        };
+        $plan = $find();
+        if (!$plan) {
+            $stage = self::dailyStage($day);
+            $this->run('DELETE FROM spy_daily WHERE day < ?', [self::today() - 2]);
+            $this->run('INSERT IGNORE INTO spy_daily (day, plan) VALUES (?, ?)',
+                [$day, json_encode(Crowd::round(self::DAILY_LEVEL, $stage) + ['stage' => $stage, 'level' => self::DAILY_LEVEL])]);
+            $plan = $find();
+        }
+        return json_decode($plan, true);
+    }
+
+    /** One try for every player. Guests could look at the answer and then log in, so they get the mission of yesterday. */
+    public function startDaily(?array $user): array
+    {
+        $this->run('SELECT 1 FROM spy_daily_results LIMIT 1'); // an older database is upgraded here
+        $this->limit('start', 600, 3600);
+        if (!$user) {
+            $day = self::today() - 1;
+            return $this->deal(Crowd::disguise($this->dailyPlan($day)), null, null, $day);
+        }
+        $this->settle($user);
+        $day = self::today();
+        $plan = Crowd::disguise($this->dailyPlan($day));
+        return $this->locked(function () use ($user, $day, $plan) {
+            if (!$this->run('INSERT IGNORE INTO spy_daily_results (day, user_id) VALUES (?, ?)', [$day, $user['id']])->rowCount()) {
+                throw new PlayerError('dailyDone');
+            }
+            $this->run('UPDATE spy_users SET played = played + 1 WHERE id = ?', [$user['id']]);
+            return $this->deal($plan, (int)$user['id'], null, $day);
+        });
+    }
+
+    private function endDaily(array $round, int $stars, int $sec): void
+    {
+        if ($round['day'] !== null && $round['user_id']) {
+            $this->run('UPDATE spy_daily_results SET stars = ?, sec = ?, ended_at = ? WHERE day = ? AND user_id = ?',
+                [$stars, $sec, time(), $round['day'], $round['user_id']]);
+        }
+    }
+
+    private function dailyState(int $userId): array
+    {
+        $days = array_map('intval', $this->run('SELECT day FROM spy_daily_results WHERE user_id = ? ORDER BY day DESC LIMIT 400', [$userId])->fetchAll(PDO::FETCH_COLUMN));
+        $today = self::today();
+        return ['played' => in_array($today, $days, true), 'streak' => self::streak($days, $today)];
+    }
+
+    /** Days in a row with a mission of the day. Today may still come, and one missed day in seven is forgiven. */
+    public static function streak(array $days, int $today): int
+    {
+        $played = array_flip($days);
+        $count = 0;
+        $missed = null;
+        for ($day = isset($played[$today]) ? $today : $today - 1; ; $day--) {
+            if (isset($played[$day])) {
+                $count++;
+            } elseif (isset($played[$day - 1]) && ($missed === null || $missed - $day >= 7)) {
+                $missed = $day;
+            } else {
+                return $count;
+            }
+        }
+    }
+
+    /** Today's city, the results of everybody, and how long it still lasts. Never who the spy is. */
+    public function daily(?array $user): array
+    {
+        $day = self::today();
+        $rows = $this->run('SELECT r.user_id, u.name, r.stars, r.sec FROM spy_daily_results r JOIN spy_users u ON u.id = r.user_id
+            WHERE r.day = ? AND r.stars IS NOT NULL ORDER BY r.stars DESC, r.sec, r.ended_at, r.user_id', [$day])->fetchAll();
+        $mine = null;
+        $board = [];
+        foreach ($rows as $i => $row) {
+            $me = $user !== null && (int)$row['user_id'] === (int)$user['id'];
+            $line = ['place' => $i + 1, 'name' => $row['name'], 'stars' => (int)$row['stars'], 'sec' => (int)$row['sec'], 'me' => $me];
+            if ($me) {
+                $mine = $line;
+            }
+            if ($i < self::BOARD_PAGE || $me) {
+                $board[] = $line;
+            }
+        }
+        $midnight = new DateTime('tomorrow', new DateTimeZone('Europe/Skopje'));
+        return ['daily' => [
+            'date'    => gmdate('j.n.', $day * 86400),
+            'stage'   => self::dailyStage($day),
+            'before'  => self::dailyStage($day - 1), // the one for guests
+            'level'   => self::DAILY_LEVEL,
+            'left'    => max(1, $midnight->getTimestamp() - time()),
+            'players' => count($rows),
+            'mine'    => $mine,
+            'board'   => $board,
+        ]];
     }
 
     // ------------------------------------------------- challenges to friends
@@ -649,7 +806,7 @@ class Server
         $this->limit('dare', 60, 3600);
         $round = $this->run('SELECT * FROM spy_rounds WHERE id = ?', [$roundId])->fetch();
         // Not from a challenge: the friend who sent it already knows the spy.
-        if (!$round || $round['open'] || $round['stars'] === null || $round['dare'] !== null || (int)$round['user_id'] !== (int)($user['id'] ?? 0)) {
+        if (!$round || $round['open'] || $round['stars'] === null || $round['dare'] !== null || $round['day'] !== null || (int)$round['user_id'] !== (int)($user['id'] ?? 0)) {
             throw new PlayerError('roundOver');
         }
         $this->run('DELETE FROM spy_dares WHERE created_at < ?', [time() - self::DARE_DAYS * 86400]);
@@ -701,6 +858,7 @@ class Server
      */
     public function board(?array $user, int $from = 0, bool $focus = false): array
     {
+        $this->run('SELECT 1 FROM spy_daily_results LIMIT 1'); // the first thing every page asks for, so an older database is upgraded here
         $players = (int)$this->run('SELECT COUNT(*) FROM spy_users')->fetchColumn();
         if ($focus) {
             $from = $user ? $this->place($user) - 1 - intdiv(self::BOARD_PAGE, 2) : 0;

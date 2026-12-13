@@ -225,6 +225,39 @@ async function watch(ask, level, jobsWanted, stage = 1) {
   check('an old link still opens the game', gone.status === 200 && (await gone.text()).includes('#dare=000000000000-mk'));
   check('strange links are harmless', !(await (await fetch(`${URL_}share.php?k=<script>&l=%22`)).text()).includes('<script>&'));
 
+  // The mission of the day: the same for everybody, one try, nothing to lose
+  const asDaily = (who) => (action, data) => who(action, action === 'start' ? { daily: true } : data);
+  const today = (await spare('daily')).daily;
+  check('the day says the city, but not the spy', today.stage >= 1 && today.stage <= 9 && today.left > 0 && today.left <= 90000 && !/spy|plan|looks/.test(spare.last), today);
+  const g3 = await watch(asDaily(spare), 'normal', 1);
+  let free = await spare('arrest', { round: g3.id, person: g3.suspects[0], step: g3.step });
+  if (!free.right) for (const person of g3.suspects.slice(1, 2)) free = await spare('arrest', { round: g3.id, person, step: g3.step });
+  check('a guest plays the one of yesterday, and it is not counted', g3.round.day === undefined && (await spare('daily')).daily.players === today.players && free.proof === undefined);
+  check('no try is used yet', (await a('me')).me.daily.played === false);
+  const peek = await a('start', { daily: true });
+  check('the start keeps the spy secret', !!peek.round && peek.me.daily.played === true && !/spy|last|first|jobs|there|signs/.test(JSON.stringify({ ...peek, me: 0 })));
+  await a('quit', { round: peek.round });
+  check('leaving before the first alarm gives the try back', (await a('me')).me.daily.played === false);
+  const dayA = await watch(asDaily(a), 'normal', 3), dayB = await watch(asDaily(b), 'normal', 3);
+  const bags = (r) => r.looks.map((l) => [l[1] > 1, l[5], l[6]].join()).sort().join(' '), alarms = (r) => r.steps.map((s) => s.e).join();
+  check('the same mission for both', bags(dayA.round) === bags(dayB.round) && alarms(dayA).slice(0, 60) === alarms(dayB).slice(0, 60) && dayA.suspects.length === dayB.suspects.length);
+  check('but the people look different', JSON.stringify(dayA.round.looks) !== JSON.stringify(dayB.round.looks));
+  const rich = (await a('me')).me;
+  let caught = {}, tries = 0;
+  for (const person of dayA.suspects.slice(0, 2)) { tries++; caught = await a('arrest', { round: dayA.id, person, step: dayA.step }); if (caught.right) break; }
+  const after = (await a('me')).me;
+  check('points, but no stars of the city', caught.right ? caught.points > 0 && caught.gain === 0 && caught.proof === undefined && after.points === rich.points + caught.points && JSON.stringify(after.stars) === JSON.stringify(rich.stars) : after.points === rich.points, [caught, tries]);
+  const poor = (await b('me')).me.points;
+  let miss;
+  for (const person of dayB.round.looks.map((_, i) => i).filter((i) => !dayB.suspects.includes(i)).slice(0, 2)) miss = await b('arrest', { round: dayB.id, person, step: dayB.step });
+  check('losing costs no points', !miss.right && miss.left === 0 && miss.lost === 0 && (await b('me')).me.points === poor, miss);
+  check('only one try', (await a('start', { daily: true })).error === 'dailyDone' && (await b('start', { daily: true })).error === 'dailyDone');
+  check('it cannot become a challenge', (await a('dare', { round: dayA.id })).error === 'roundOver');
+  const list = (await a('daily')).daily, names = list.board.map((r) => r.name);
+  check('both are on the list of today', list.players === today.players + 2 && list.mine.name === A && list.mine.stars === (caught.stars || 0) && names.includes(A) && names.includes(B) && (!caught.right || names.indexOf(A) < names.indexOf(B)), list);
+  check('one day in a row', after.daily.streak === 1 && after.daily.played === true, after.daily);
+  check('a card for the link', /#daily-en/.test(await (await fetch(URL_ + 'share.php?d=1&l=en')).text()));
+
   // Leaving
   check('log out', (await a('logout')).me === null && (await a('me')).me === null);
   check('log in again', (await a('login', { name: A.toLowerCase(), password: 'correct horse' })).me?.name === A);

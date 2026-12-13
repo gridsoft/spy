@@ -57,7 +57,7 @@ function handle(Server $server, array $in): array
             $server->deleteAccount($user, $text('password'));
             return ['me' => null];
         case 'board':
-            return ['board' => $server->board($user), 'me' => $server->profile($user)];
+            return $server->board($user, $number('from'), ($in['focus'] ?? null) === true) + ['me' => $server->profile($user)];
         case 'start':
             return $server->start($user, $text('level'), $number('stage'));
         case 'more':

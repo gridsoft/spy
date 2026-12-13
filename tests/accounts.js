@@ -125,7 +125,18 @@ async function watch(ask, level, jobsWanted, stage = 1) {
 
   const board = await a('board');
   if (right) check('on the scoreboard', board.board.some((r) => r.name === A && r.me && r.caught === 1 && r.points === worth), board);
-  check('losers are not', !board.board.some((r) => r.name === B));
+  check('best three have points', board.best.length <= 3 && board.best.every((r) => r.points > 0), board.best);
+  // The whole ranking, read in parts: everybody once, in the right order, and everybody in their own place
+  const all = [];
+  for (let part; !part || part.board.length; all.push(...part.board)) part = await a('board', { from: all.length });
+  check('the ranking has all players', all.length === board.players && new Set(all.map((r) => r.name)).size === all.length, [all.length, board.players]);
+  check('also players without points', all.some((r) => r.name === B && r.points === 0));
+  check('in order of points', all.every((r, i) => !i || all[i - 1].points >= r.points));
+  for (const [ask, name] of [[a, A], [b, B]]) {
+    const near = await ask('board', { focus: true }), i = near.board.findIndex((r) => r.me);
+    check('the ranking opens around the player', near.board[i]?.name === name && near.from + i + 1 === near.me.place && all[near.me.place - 1].name === name, near.me);
+  }
+  check('strange places in the ranking', (await a('board', { from: -5 })).from === 0 && (await a('board', { from: 999999 })).board.length === 0 && (await guest('board', { focus: true })).from === 0);
   check('board shows no ids or passwords', !/password|"id"/.test(a.last));
 
   // Collecting stars until the next city opens. A guest keeps the stars on the phone.

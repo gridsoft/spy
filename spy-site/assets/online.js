@@ -141,7 +141,7 @@ function addResult() {
   const won = g.over === 'caught' ? `+${amount(g.won)}${g.firstTry ? ' ' + T.firstTry : ''}` : '';
   add('b', '', p).textContent = won;
   if (me) {
-    p.append(`${won ? '. ' : ''}${T.total}: ${amount(me.points)}. ${me.place ? T.place(me.place) : T.noPlace}`);
+    p.append(`${won ? '. ' : ''}${T.total}: ${amount(me.points)}. ${me.points ? T.place(me.place) : T.noPlace}`);
     addShare(btn(T.board, 'line', openBoard));
   } else {
     p.append(`${won ? '. ' : ''}${T.guest}`);
@@ -246,14 +246,16 @@ async function openBoard() {
   page.parentNode.classList.add('board');
   const foot = add('div', '', page.parentNode);
   foot.className = 'foot';
+  const jump = btn('', 'plain', () => jump.go?.()); // to your own place, or back to the best three
   const buttons = () => {
     foot.replaceChildren();
-    if (!me) foot.append(btn(T.login, '', () => openForm('login')));
+    foot.append(me ? jump : btn(T.login, '', () => openForm('login')));
+    jump.hidden = true;
     foot.append(btn(T.play, 'go', () => { closeSheet(); Intro.hide(); if (g.over) home(); }));
   };
   buttons();
   add('p', '', page).textContent = T.loading;
-  const answer = await ask('board');
+  let answer = await ask('board', { focus: true });
   if (!page.isConnected) return;
   page.replaceChildren();
   buttons();
@@ -265,24 +267,98 @@ async function openBoard() {
   }
   const says = add('div', MASCOT, page);
   says.className = 'says';
-  add('p', '', says).textContent = !answer.board.length ? T.emptyBoard : !me ? T.guest : me.place ? `${T.place(me.place)} ${T.total}: ${amount(me.points)}.` : T.noPlace;
-  podium(page, answer.board);
-  const list = add('ol', '', page);
+  add('p', '', says).textContent = !answer.best.length ? T.emptyBoard : !me ? T.guest : me.points ? `${T.place(me.place)} ${T.total}: ${amount(me.points)}.` : T.noPlace;
+  podium(page, answer.best);
+
+  // All players. A long ranking comes in parts: first the part around you, the rest while scrolling.
+  const title = add('h2', '', page);
+  const above = add('div', '', page), list = add('ol', '', page), below = add('div', '', page);
   list.className = 'rest';
-  list.start = 4;
-  answer.board.slice(3).forEach((row, i) => {
-    const li = add('li', '', list);
+  let first = 0, last = 0, busy = false;
+  const line = (row, place) => {
+    const li = add('li', '');
+    li.value = place;
     if (row.me) li.className = 'me';
-    add('i', '', li).textContent = i + 4;
+    add('i', '', li).textContent = place;
     add('em', cartoon(row.name, true), li);
     const name = add('span', '', li);
     name.textContent = row.name; // names are always text, never code
     add('small', '', name).textContent = `${T.caughtTotal(row.caught)}, ${T.playedTotal(row.played).toLowerCase()}`;
     const n = add('strong', '', li);
     n.textContent = row.points;
+    if (row.points > 999) n.className = 'long';
     add('small', '', n).textContent = T.points(row.points);
-  });
+    return li;
+  };
+  /** part = an answer of the server. Added before or after what is there, or instead of it. */
+  const show = (part, where) => {
+    const rows = part.board.map((row, i) => line(row, part.from + i + 1)), height = page.scrollHeight;
+    title.textContent = T.players(part.players);
+    if (where === 'before') list.prepend(...rows.slice(0, first - part.from));
+    else if (where === 'after') list.append(...rows);
+    else list.replaceChildren(...rows);
+    if (where !== 'after') first = part.from;
+    if (where !== 'before') last = part.from + rows.length;
+    above.hidden = !first;
+    below.hidden = last >= part.players || !rows.length;
+    if (where === 'before') page.scrollTop += page.scrollHeight - height; // what the player is looking at stays where it is
+  };
+  const more = async (where) => {
+    if (busy) return;
+    busy = true;
+    const part = await ask('board', { from: where === 'before' ? Math.max(0, first - 50) : last });
+    if (!page.isConnected) return;
+    if (part.error) { // no internet for a moment: try again a little later
+      setTimeout(() => { busy = false; look(); }, 3000);
+      return;
+    }
+    show(part, where);
+    busy = false;
+    look();
+  };
+  const reload = async (data) => {
+    if (busy) return false;
+    busy = true;
+    const part = await ask('board', data);
+    busy = false;
+    if (part.error || !page.isConnected) return false;
+    show(part);
+    return true;
+  };
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const mine = () => list.querySelector('.me');
+  const toMe = (smooth) => mine()?.scrollIntoView({ block: 'center', behavior: smooth && !calm ? 'smooth' : 'auto' });
+  const seeMe = () => { // is your own line on the screen?
+    const box = page.getBoundingClientRect(), row = mine()?.getBoundingClientRect();
+    return !!row && row.top >= box.top - 5 && row.bottom <= box.bottom + 5;
+  };
+  const look = () => {
+    const there = seeMe();
+    jump.hidden = !me || page.scrollHeight <= page.clientHeight + 4;
+    jump.textContent = there ? T.toBest : T.toMe;
+    jump.go = async () => {
+      if (there) {
+        if (first && !(await reload({ from: 0 }))) return;
+        page.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+      } else if (mine() || await reload({ focus: true })) toMe(true);
+    };
+    const edge = 600; // the next part is fetched a little before it is needed
+    if (first && above.getBoundingClientRect().bottom > page.getBoundingClientRect().top - edge) more('before');
+    else if (!below.hidden && below.getBoundingClientRect().top < page.getBoundingClientRect().bottom + edge) more('after');
+  };
+  for (const gap of [above, below]) {
+    gap.className = 'gap';
+    gap.textContent = T.loading;
+  }
+  show(answer);
   note(page, T.boardNote);
+  // Straight to your own place. The best three already see themselves on the podium.
+  if (me && me.place > 3) {
+    if (first) toMe(false);
+    else setTimeout(() => { if (page.isConnected && page.scrollTop < 5) toMe(true); }, 700);
+  }
+  look();
+  page.addEventListener('scroll', look, { passive: true });
 }
 
 function field(form, id, label, props) {
@@ -398,7 +474,7 @@ async function openAccount() {
   add('span', '', n).textContent = me.points;
   n.firstChild.className = 'big';
   n.append(' ' + T.points(me.points));
-  add('p', '', page).textContent = `${T.caughtTotal(me.caught)}. ${T.playedTotal(me.played)}. ${me.place ? T.place(me.place) : T.noPlace}`;
+  add('p', '', page).textContent = `${T.caughtTotal(me.caught)}. ${T.playedTotal(me.played)}. ${me.points ? T.place(me.place) : T.noPlace}`;
   add('p', '', page).textContent = T.stars(STAGES.reduce((sum, _, i) => sum + starsOf(i + 1), 0)) + '.';
   if (me.email) add('p', '', page).textContent = `${T.email}: ${me.email}`;
   page.append(btn(T.board, 'go', openBoard), btn(me.email ? T.changeEmail : T.addEmail, '', openEmail), btn(T.logout, '', async () => {

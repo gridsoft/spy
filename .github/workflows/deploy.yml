@@ -75,6 +75,27 @@ jobs:
           sed -i -E "s/\?v=[0-9a-z]+/?v=${GITHUB_SHA::8}/g" spy-site/index.html
           mv spy-site/index.html index.html
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Does the hosting let us in?
+        if: steps.hosting.outputs.ready
+        env:
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          # Logs in with another program than the upload does, so it is clear whether the name or password is wrong.
+          host=$(echo "$FTP_HOST" | tr -d '[:space:]' | sed 's#^ftps\?://##; s#/*$##')
+          user=$(echo "$FTP_USER" | tr -d '[:space:]')
+          quoted=$(printf '%s' "$FTP_PASSWORD" | sed 's/\\/\\\\/g; s/"/\\"/g')
+          code=0
+          printf 'user = "%s:%s"\n' "$user" "$quoted" | curl -sS --ssl-reqd --connect-timeout 30 -K - "ftp://$host/" > /dev/null 2> login.log || code=$?
+          [ $code = 0 ] && { echo "Yes, name and password are right."; exit 0; }
+          hint=
+          [[ "$user" == *@* ]] || hint="$hint FTP_USER has no @ in it, but the name of an FTP account in cPanel always has one."
+          [[ "$FTP_PASSWORD" =~ ^[[:space:]]|[[:space:]]$ ]] && hint="$hint FTP_PASSWORD begins or ends with a space or an empty line."
+          case $code in
+            67) echo "::error::The hosting refuses FTP_USER or FTP_PASSWORD.$hint Copy the name from FTP Accounts in cPanel, set a new password there and write both again in the GitHub secrets." ;;
+            60) echo "::error::The security certificate does not fit FTP_HOST. Use the server's own name, see the README." ;;
+            *) echo "::error::No connection to the hosting. $(tail -n 2 login.log | tr '\n' ' ')" ;;
+          esac
+          exit 1
       - name: Upload over encrypted FTP
         if: steps.hosting.outputs.ready
         env:

@@ -14,7 +14,7 @@ class Server
     const ARRESTS = 2;
     const QUICK = 2; // secret jobs, at most, for the star for being quick. Also in assets/game.js
     const CHUNK = 5;       // steps sent to the phone at a time
-    const BOARD_SIZE = 50;
+    const BOARD_PAGE = 50; // players sent at a time
     const RESET_MINUTES = 60;
 
     private PDO $db;
@@ -154,7 +154,7 @@ class Server
             'points' => (int)$user['points'],
             'caught' => (int)$user['caught'],
             'played' => (int)$user['played'],
-            'place'  => $user['points'] ? $this->place($user) : null,
+            'place'  => $this->place($user),
             'email'  => self::hint($user['email'] ?? null),
             'stars'  => (object)$this->stars((int)$user['id']),
         ];
@@ -166,6 +166,7 @@ class Server
         return $email ? $email[0] . '•••' . strrchr($email, '@') : null;
     }
 
+    /** Everybody has a place, also without points. Must match the order in board(). */
     private function place(array $u): int
     {
         return 1 + (int)$this->run('SELECT COUNT(*) FROM spy_users WHERE points > ?
@@ -524,10 +525,29 @@ class Server
 
     // ------------------------------------------------------------ scoreboard
 
-    public function board(?array $user): array
+    /**
+     * A part of the ranking of all players, and the best three. The part begins at $from (0 = the first place), or with
+     * $focus around the place of the player.
+     */
+    public function board(?array $user, int $from = 0, bool $focus = false): array
     {
-        $rows = $this->run('SELECT id, name, points, caught, played FROM spy_users WHERE points > 0
-            ORDER BY points DESC, played ASC, caught_at ASC, id ASC LIMIT ' . self::BOARD_SIZE)->fetchAll();
+        $players = (int)$this->run('SELECT COUNT(*) FROM spy_users')->fetchColumn();
+        if ($focus) {
+            $from = $user ? $this->place($user) - 1 - intdiv(self::BOARD_PAGE, 2) : 0;
+        }
+        $from = max(0, min($from, $players));
+        return [
+            'board'   => $this->ranking($user, $from, self::BOARD_PAGE),
+            'from'    => $from,
+            'players' => $players,
+            'best'    => array_values(array_filter($this->ranking($user, 0, 3), function ($row) { return $row['points'] > 0; })),
+        ];
+    }
+
+    private function ranking(?array $user, int $from, int $count): array
+    {
+        $rows = $this->run("SELECT id, name, points, caught, played FROM spy_users
+            ORDER BY points DESC, played ASC, caught_at ASC, id ASC LIMIT $count OFFSET $from")->fetchAll();
         return array_map(function ($row) use ($user) {
             return [
                 'name'   => $row['name'],

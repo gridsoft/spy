@@ -66,6 +66,7 @@ file next to `api.php`.
 
 - Catching the spy with the **first** arrest doubles the points. The second arrest gives the points in the table.
 - With equal points, the player with fewer rounds is higher.
+- The scoreboard shows the best three, and under them **all** players. It opens at the player's own place. Players without points are at the end.
 - Playing as the spy is just for fun and gives no points.
 - The server makes the rounds and counts the points, so changing things on the phone does not help anyone cheat.
 

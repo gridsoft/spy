@@ -443,3 +443,10 @@ footer .way b{font-size:21px}
 .home #levels{margin-top:8px}
 @media(max-height:600px){footer .way b{font-size:18px}.way small{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.fill i{animation:none}}
+
+/* ---------- the whole ranking ---------- */
+.board .page{overflow-anchor:none}
+.board h2{margin:2px 0 -4px;font-size:21px;line-height:1.1;font-weight:900}
+.board .gap{text-align:center;font-size:15px;padding:6px}
+.rest li.me{scale:1.02}
+.rest strong.long{font-size:17px}
